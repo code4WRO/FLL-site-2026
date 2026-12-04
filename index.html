@@ -1,0 +1,4039 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>とくしまの 川と森の 生き物クイズ！</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 小学生にも読みやすい丸ゴシックフォント（オフライン時は端末の丸ゴシックに自動フォールバック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* 全体のフォントとベース背景設定 */
+    body {
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(34, 197, 94, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 12%, rgba(16, 185, 129, 0.08) 0%, transparent 30%);
+      background-attachment: fixed;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ぷにっと押せる立体ボタンのアニメーション */
+    .btn-3d {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(4px) scale(0.98);
+    }
+
+    /* 選択肢タップ時の弾むアニメーション */
+    @keyframes choicePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.95); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .animate-choice-pop {
+      animation: choicePop 0.32s ease-out;
+    }
+
+    /* ポップアップ表示アニメーション */
+    @keyframes modalIn {
+      0% { opacity: 0; transform: scale(0.86) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal-in {
+      animation: modalIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 画面切り替えのふわっと表示 */
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-screen {
+      animation: fadeSlideUp 0.32s ease-out forwards;
+    }
+
+    /* ゆるやかな浮遊アニメーション（イラスト用） */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* 栄養の流れアニメーション（マップ矢印用） */
+    @keyframes flowPulse {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .animate-flow {
+      animation: flowPulse 1.8s ease-in-out infinite;
+    }
+
+    /* 読み上げ中のボタン強調アニメーション */
+    @keyframes speakPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(14, 165, 233, 0); }
+    }
+    .speaking-active {
+      animation: speakPulse 1.2s infinite;
+    }
+
+    /* 紙吹雪のアニメーション */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      z-index: 60;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    /* Tailwind CSSの読み込みに失敗しても画面切替とモーダル表示を維持 */
+    .hidden { display: none !important; }
+
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-200">
+
+  <!-- =========================================================
+       上部ヘッダー（アプリ名・はじめへ・消音ボタン）
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-sky-100 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <!-- 左側：ロゴ・スタートへ戻るボタン -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="homeBtn" type="button" onclick="goHome()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition cursor-pointer shrink-0">
+          <span>🏠</span>
+          <span id="homeBtnLabel">はじめへ</span>
+        </button>
+      </div>
+      <!-- 右側：イラスト/写真切替 ＆ 消音（ミュート）ボタン -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="visualModeBtn" type="button" onclick="toggleVisualMode()" aria-label="イラストモードと写真モードを切り替え"
+          class="btn-3d inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold shadow-sm cursor-pointer shrink-0">
+          <span id="visualModeIcon" class="text-sm sm:text-base">🎨</span>
+          <span id="visualModeText">イラスト</span>
+        </button>
+        <button id="muteBtn" type="button" onclick="toggleMute()" aria-label="音のオン・オフを切り替え"
+          class="btn-3d inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs sm:text-sm font-bold shadow-sm cursor-pointer shrink-0">
+          <span id="muteIcon" class="text-sm sm:text-base">🔊</span>
+          <span id="muteText">おと ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       メインコンテンツ領域
+       ========================================================= -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 sm:py-8 flex flex-col justify-center">
+
+    <!-- =======================================================
+         ステップ1：スタート画面（表記モード選択）
+         ======================================================= -->
+    <section id="startScreen" class="animate-screen">
+      <div class="bg-white rounded-3xl shadow-xl border-2 border-sky-100 overflow-hidden">
+        <!-- 徳島の眉山（森）と吉野川（川）をイメージしたSVGヘッダーイラスト -->
+        <div class="relative bg-gradient-to-b from-sky-100 via-sky-50 to-emerald-50 pt-6 pb-4 px-4 text-center overflow-hidden">
+          <svg viewBox="0 0 600 170" class="w-full max-w-xl mx-auto h-auto rounded-2xl" role="img" aria-label="吉野川と眉山のイラスト">
+            <!-- 空 -->
+            <rect x="0" y="0" width="600" height="170" rx="20" fill="#e0f2fe" />
+            <!-- 太陽 -->
+            <circle cx="520" cy="42" r="22" fill="#fde047" />
+            <circle cx="520" cy="42" r="29" fill="#fde047" opacity="0.3" />
+            <!-- 雲 -->
+            <g fill="#ffffff" opacity="0.92">
+              <ellipse cx="110" cy="38" rx="30" ry="13" />
+              <ellipse cx="132" cy="34" rx="22" ry="12" />
+              <ellipse cx="340" cy="30" rx="26" ry="11" />
+              <ellipse cx="362" cy="34" rx="20" ry="9" />
+            </g>
+            <!-- 眉山（みどりの山） -->
+            <path d="M-10 120 Q120 32 270 95 Q410 38 610 118 L610 170 L-10 170 Z" fill="#4ade80" />
+            <path d="M-10 132 Q160 65 320 112 Q470 72 610 128 L610 170 L-10 170 Z" fill="#22c55e" />
+            <!-- 木々 -->
+            <g>
+              <rect x="78" y="88" width="6" height="18" rx="2" fill="#92400e" />
+              <circle cx="81" cy="82" r="14" fill="#15803d" />
+              <rect x="135" y="74" width="6" height="20" rx="2" fill="#92400e" />
+              <circle cx="138" cy="68" r="16" fill="#16a34a" />
+              <rect x="445" y="76" width="6" height="18" rx="2" fill="#92400e" />
+              <circle cx="448" cy="70" r="15" fill="#15803d" />
+              <rect x="488" y="86" width="6" height="16" rx="2" fill="#92400e" />
+              <circle cx="491" cy="80" r="12" fill="#166534" />
+            </g>
+            <!-- 吉野川（みずいろの川） -->
+            <path d="M-10 124 Q150 112 300 126 Q450 140 610 122 L610 175 L-10 175 Z" fill="#38bdf8" />
+            <path d="M-10 142 Q160 132 310 146 Q460 158 610 140 L610 175 L-10 175 Z" fill="#0ea5e9" />
+            <!-- きらきら波 -->
+            <path d="M60 144 Q85 138 110 144" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" fill="none" />
+            <path d="M250 152 Q280 145 310 152" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" fill="none" />
+            <path d="M430 146 Q460 140 490 146" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" fill="none" />
+            <!-- 鳥と魚（アイコン表現） -->
+            <text x="210" y="64" font-size="24">🐦</text>
+            <text x="155" y="158" font-size="22">🐟</text>
+            <text x="365" y="156" font-size="22">🦀</text>
+            <text x="520" y="114" font-size="20">🦝</text>
+          </svg>
+
+          <!-- テーマバッジ（吉野川 × 眉山） -->
+          <div class="mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/90 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-bold shadow-sm">
+            <span>🌊 吉野川（かわ）</span>
+            <span>×</span>
+            <span>⛰️ 眉山（もり）</span>
+          </div>
+
+          <h1 class="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-800 leading-snug">
+            とくしまの <span class="text-sky-600">川</span>と<span class="text-emerald-600">森</span>の<br class="sm:hidden"> 生き物クイズ！
+          </h1>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 font-bold">
+            まずは じぶんに あった もじの モードを えらんでね！
+          </p>
+        </div>
+
+        <!-- ステップ1：モード選択ボタン（2つを大きく配置） -->
+        <div class="p-5 sm:p-8">
+          <!-- 画像表示スタイル選択（イラストモード / しゃしんモード） -->
+          <div class="mb-5 rounded-2xl bg-slate-50 border-2 border-slate-200/80 p-3.5 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-700">
+                🖼️ いきものの みえかた を えらんでね（あとから いつでも かえられるよ！）
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="startVisualIllustBtn" type="button" onclick="setVisualMode('illust')"
+                class="btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-emerald-50 border-emerald-400 text-emerald-900 shadow-sm ring-2 ring-emerald-200">
+                <span class="text-2xl sm:text-3xl shrink-0">🎨</span>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-extrabold leading-tight">イラスト モード</div>
+                  <div class="text-[11px] font-bold opacity-80 leading-snug mt-0.5">やさしい えで あんしん！</div>
+                </div>
+              </button>
+              <button id="startVisualPhotoBtn" type="button" onclick="setVisualMode('photo')"
+                class="btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-white border-slate-200 text-slate-600 hover:bg-sky-50">
+                <span class="text-2xl sm:text-3xl shrink-0">📷</span>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-extrabold leading-tight">しゃしん モード</div>
+                  <div class="text-[11px] font-bold opacity-80 leading-snug mt-0.5">リアルな しゃしんで まなぶ！</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <!-- やさしい（ひらがな）モード -->
+            <button type="button" onclick="selectMode('hiragana')"
+              class="btn-3d group text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-emerald-400 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white border-b-[6px] border-emerald-700 shadow-lg cursor-pointer flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="inline-block px-3 py-1 rounded-full bg-white/25 text-xs font-extrabold tracking-wide">
+                    1〜3ねんせい むけ
+                  </span>
+                  <span class="text-3xl group-hover:scale-110 transition-transform">🌱</span>
+                </div>
+                <h2 class="mt-3 text-xl sm:text-2xl font-extrabold leading-snug">
+                  やさしい（ひらがな）モード
+                </h2>
+                <p class="mt-1.5 text-sm text-emerald-50 font-bold leading-relaxed">
+                  ひらがな と カタカナ だけ！<br>
+                  かんじ は でて こないよ。
+                </p>
+              </div>
+              <div class="mt-4 inline-flex items-center justify-center w-full py-2.5 rounded-2xl bg-white text-emerald-700 font-extrabold text-base shadow-sm">
+                これにする ▶
+              </div>
+            </button>
+
+            <!-- チャレンジ（漢字）モード -->
+            <button type="button" onclick="selectMode('kanji')"
+              class="btn-3d group text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white border-b-[6px] border-sky-700 shadow-lg cursor-pointer flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="inline-block px-3 py-1 rounded-full bg-white/25 text-xs font-extrabold tracking-wide">
+                    4〜6年生むけ
+                  </span>
+                  <span class="text-3xl group-hover:scale-110 transition-transform">🌊</span>
+                </div>
+                <h2 class="mt-3 text-xl sm:text-2xl font-extrabold leading-snug">
+                  チャレンジ（漢字）モード
+                </h2>
+                <p class="mt-1.5 text-sm text-sky-50 font-bold leading-relaxed">
+                  ふりがなつきで しっかり学べる！<br>
+                  くわしい生態や環境の解説つき。
+                </p>
+              </div>
+              <div class="mt-4 inline-flex items-center justify-center w-full py-2.5 rounded-2xl bg-white text-sky-700 font-extrabold text-base shadow-sm">
+                これにする ▶
+              </div>
+            </button>
+          </div>
+
+          <!-- スタート画面から直接マップを開くボタン -->
+          <div class="mt-5">
+            <button type="button" onclick="openMapScreen('startScreen')"
+              class="btn-3d w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 hover:from-emerald-100 hover:to-sky-100 border-2 border-teal-300 border-b-[4px] border-b-teal-400 text-teal-900 font-extrabold text-sm sm:text-base shadow-sm cursor-pointer flex items-center justify-center gap-2">
+              <span class="text-xl">🗺️</span>
+              <span>とくしま もり・かわ・うみ つながりマップを みる</span>
+              <span id="startMapCountBadge" class="px-2.5 py-0.5 rounded-full bg-white text-teal-700 text-xs font-extrabold border border-teal-200">0/15</span>
+            </button>
+          </div>
+
+          <!-- ブラウザ上で直接写真を選んで登録できるボタン（スタッフ・準備用） -->
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p class="text-xs font-bold text-slate-500">
+              📱 ブラウザから ちょくせつ しゃしんを えらんで セットすることも できるよ！
+            </p>
+            <button type="button" onclick="openPhotoManager()"
+              class="btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer shrink-0">
+              <span>📷</span>
+              <span>しゃしん とうろく（写真管理）</span>
+            </button>
+          </div>
+
+          <!-- スタート画面の右隅：ずかんリセットボタン -->
+          <div class="mt-3 flex justify-end">
+            <button type="button" onclick="openResetModal()"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer">
+              <span>🧹</span>
+              <span>ずかんをリセットする</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         ステップ2：コース選択画面（コースA / コースB）
+         ======================================================= -->
+    <section id="courseScreen" class="hidden animate-screen">
+      <div class="bg-white rounded-3xl shadow-xl border-2 border-sky-100 overflow-hidden p-5 sm:p-8">
+        <div class="text-center">
+          <div id="courseModeBadge" class="inline-block px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-extrabold mb-2">
+            🌱 やさしい（ひらがな）モード
+          </div>
+          <h2 id="courseHeading" class="text-2xl sm:text-3xl font-extrabold text-slate-800">
+            どの クイズに チャレンジ する？
+          </h2>
+          <p id="courseSub" class="mt-1.5 text-sm sm:text-base font-bold text-slate-600">
+            すきな コースを えらんでね！（ぜんぶで 5もん だよ）
+          </p>
+        </div>
+
+        <!-- 2つのクイズコースボタン -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <!-- コースA -->
+          <button type="button" onclick="startQuiz('courseA')"
+            class="btn-3d group text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white border-b-[6px] border-orange-700 shadow-lg cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/25 text-xs font-extrabold">コース A</span>
+                <span class="text-3xl group-hover:scale-110 transition-transform">📸</span>
+              </div>
+              <h3 id="courseATitle" class="mt-3 text-xl sm:text-2xl font-extrabold leading-snug">
+                しゃしん・イラストで！<br>いきもの あてクイズ
+              </h3>
+              <p id="courseADesc" class="mt-2 text-sm text-amber-50 font-bold leading-relaxed">
+                えを みて、かわや もりの いきものの なまえを あてよう！ マップに いきものが あつまるよ。
+              </p>
+            </div>
+            <div id="courseAStart" class="mt-5 inline-flex items-center justify-center w-full py-2.5 rounded-2xl bg-white text-orange-700 font-extrabold text-base shadow-sm">
+              スタート！ ▶
+            </div>
+          </button>
+
+          <!-- コースB -->
+          <button type="button" onclick="startQuiz('courseB')"
+            class="btn-3d group text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-teal-400 to-emerald-500 hover:from-teal-500 hover:to-emerald-600 text-white border-b-[6px] border-emerald-700 shadow-lg cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/25 text-xs font-extrabold">コース B</span>
+                <span class="text-3xl group-hover:scale-110 transition-transform">🔬</span>
+              </div>
+              <h3 id="courseBTitle" class="mt-3 text-xl sm:text-2xl font-extrabold leading-snug">
+                いきもの ハカセ！<br>ひみつ クイズ
+              </h3>
+              <p id="courseBDesc" class="mt-2 text-sm text-emerald-50 font-bold leading-relaxed">
+                いきものの すごい とくぎや、もりと かわの つながり、かんきょうの ひみつに チャレンジ！
+              </p>
+            </div>
+            <div id="courseBStart" class="mt-5 inline-flex items-center justify-center w-full py-2.5 rounded-2xl bg-white text-teal-700 font-extrabold text-base shadow-sm">
+              スタート！ ▶
+            </div>
+          </button>
+        </div>
+
+        <!-- 現在のマップ収集状況＆マップを見るボタン -->
+        <div class="mt-6 rounded-2xl bg-gradient-to-r from-sky-50 to-emerald-50 border border-teal-200 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-center sm:text-left">
+            <span class="text-3xl">🗺️</span>
+            <div>
+              <div id="collectionStatusTitle" class="text-xs font-extrabold text-slate-500">
+                いままでに マップへ あつめた いきもの
+              </div>
+              <div id="collectionStatusCount" class="text-base sm:text-lg font-extrabold text-teal-800">
+                0 / 15 しゅるい ゲット！
+              </div>
+            </div>
+          </div>
+          <button id="courseOpenMapBtn" type="button" onclick="openMapScreen('courseScreen')"
+            class="btn-3d px-4 py-2.5 rounded-xl bg-white hover:bg-teal-50 border-2 border-teal-300 text-teal-800 font-extrabold text-sm shadow-sm cursor-pointer shrink-0">
+            🗺️ マップを みる
+          </button>
+        </div>
+
+        <!-- モード選択へ戻る -->
+        <div class="mt-5 text-center">
+          <button id="backToModeBtn" type="button" onclick="goHome()"
+            class="text-sm font-extrabold text-slate-500 hover:text-sky-600 transition cursor-pointer">
+            ◀ モードを えらびなおす
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         クイズ出題画面（4択・画像エリア・よみあげボタン）
+         ======================================================= -->
+    <section id="quizScreen" class="hidden animate-screen">
+      <div class="bg-white rounded-3xl shadow-xl border-2 border-sky-100 overflow-hidden">
+        <!-- 上部ステータスバー（問題数・エリアバッジ・進捗バー） -->
+        <div class="px-5 pt-4 pb-3 bg-gradient-to-r from-sky-50 to-emerald-50 border-b border-sky-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span id="questionCounter" class="text-sm sm:text-base font-extrabold text-slate-700">
+              だい 1 もん / 5 もん
+            </span>
+            <span id="categoryBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold shadow-sm bg-sky-100 text-sky-800 border border-sky-200">
+              🌊 かわ・かこう エリア
+            </span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-white border border-sky-100 overflow-hidden">
+            <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 20%"></div>
+          </div>
+        </div>
+        <!-- 写真・イラスト表示エリア（イラストモード時は可愛いSVGイラスト、写真モード時は実写写真） -->
+        <div id="mediaContainer" class="relative w-full min-h-[210px] sm:min-h-[250px] flex flex-col items-center justify-center p-4 overflow-hidden bg-gradient-to-br from-sky-100 via-cyan-50 to-blue-100">
+          <!-- イラストモード専用：内蔵SVGイラスト表示エリア -->
+          <div id="questionIllust" class="hidden w-full max-w-[320px] sm:max-w-[360px] rounded-2xl bg-white/90 border-2 border-white shadow-md p-2 flex items-center justify-center overflow-hidden"></div>
+
+          <img id="questionPhoto" src="" alt="" class="hidden max-h-[240px] sm:max-h-[280px] w-auto max-w-full rounded-2xl shadow-md object-contain bg-white/80 p-1" />
+
+          <!-- 画像ファイル未配置時のプレースホルダーカード -->
+          <div id="questionPlaceholder" class="w-full max-w-md rounded-2xl bg-white/90 border-2 border-dashed border-sky-300 p-5 text-center shadow-sm">
+            <div id="placeholderEmoji" class="text-5xl sm:text-6xl mb-2 animate-float select-none">🐟</div>
+            <div id="placeholderBadge" class="inline-block px-3 py-0.5 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold mb-1.5">
+              🎨 イラスト じゅんびちゅう
+            </div>
+            <p id="placeholderMessage" class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed">
+              ここに がぞうが はいります
+            </p>
+          </div>
+        </div>
+
+        <!-- 写真の出典・クレジット表示バー -->
+        <div id="photoCreditBar" class="hidden px-4 py-1.5 bg-slate-50 border-y border-slate-100 text-[11px] font-bold text-slate-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5"></div>
+
+        <!-- 問題文＋よみあげボタン＆4択エリア -->
+        <div class="p-5 sm:p-7 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <h2 id="questionText" class="text-lg sm:text-xl font-extrabold text-slate-800 leading-relaxed flex-1">
+              もんだいぶんが ここに はいります。
+            </h2>
+            <button id="speakBtn" type="button" onclick="speakCurrentQuestion()"
+              class="btn-3d inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-800 text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer shrink-0">
+              <span>🔊</span>
+              <span id="speakBtnLabel">よみあげ</span>
+            </button>
+          </div>
+
+          <div id="choicesContainer" class="grid grid-cols-1 gap-3">
+            <!-- JSで4択ボタンを生成 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         ステップ3：結果発表＆「とくしま 森・川・海 つながりマップ」画面
+         ======================================================= -->
+    <section id="resultScreen" class="hidden animate-screen space-y-6">
+      <!-- スコア＆称号カード（マップ単体閲覧時は非表示） -->
+      <div id="resultScoreCard" class="bg-white rounded-3xl shadow-xl border-2 border-sky-100 p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="inline-block px-4 py-1 rounded-full bg-sky-100 text-sky-700 font-extrabold text-sm mb-3" id="resultSubHeader">
+          クイズ けっか はっぴょう！
+        </div>
+
+        <div id="resultIcon" class="text-6xl sm:text-7xl my-2 animate-float">🏆</div>
+
+        <p id="scoreText" class="text-3xl sm:text-4xl font-extrabold text-slate-800 mt-2">
+          5もんちゅう <span class="text-emerald-600">5もん</span> せいかい！
+        </p>
+
+        <!-- 称号バッジ -->
+        <div class="mt-4 inline-block px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-100 to-emerald-100 border-2 border-amber-300 shadow-sm">
+          <div id="rankLabel" class="text-xs font-extrabold text-amber-800 mb-0.5">きみの しょうごう</div>
+          <div id="rankTitle" class="text-xl sm:text-2xl font-extrabold text-slate-800">
+            とくしま いきもの はかせ！
+          </div>
+        </div>
+
+        <p id="rankMessage" class="mt-4 text-sm sm:text-base text-slate-600 font-bold leading-relaxed max-w-lg mx-auto">
+          すごい！ とくしまの かわと もりの ことを たくさん しっているね！
+        </p>
+      </div>
+
+      <!-- =====================================================
+           とくしま 森・川・海 つながりマップ（SVG背景＋生息地カード）
+           ===================================================== -->
+      <div class="bg-white rounded-3xl shadow-xl border-2 border-emerald-200 p-4 sm:p-6 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🗺️</span>
+            <h2 id="mapTitle" class="text-lg sm:text-xl font-extrabold text-slate-800">
+              とくしま もり・かわ・うみ つながりマップ
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="openCertFromMapBtn" type="button" onclick="openCompleteCertModal(false)"
+              class="hidden btn-3d inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-800 text-xs font-extrabold cursor-pointer">
+              <span>🏆</span>
+              <span id="openCertFromMapLabel">にんていしょう</span>
+            </button>
+            <span id="mapProgressBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-extrabold">
+              ⭐ 0 / 15 しゅるい ゲット！
+            </span>
+          </div>
+        </div>
+
+        <p id="mapSubtitle" class="text-xs sm:text-sm font-bold text-slate-600 mb-4 leading-relaxed">
+          クイズに せいかい すると いきものが マップに ふえるよ！ゲットした いきものを タップすると ずかんが みられるよ！
+        </p>
+
+        <!-- 森→川→海のつながりを描いたSVGパノラマバナー -->
+        <div class="mb-4 rounded-2xl overflow-hidden border border-sky-100 bg-sky-50">
+          <svg viewBox="0 0 720 155" class="w-full h-auto block" role="img" aria-label="眉山から吉野川、河口と海へ栄養が流れるイラスト">
+            <!-- 空 -->
+            <rect x="0" y="0" width="720" height="155" fill="#e0f2fe" />
+            <!-- 太陽 -->
+            <circle cx="655" cy="34" r="18" fill="#fde047" />
+            <!-- 眉山（左：森エリア） -->
+            <path d="M0 155 L0 45 Q90 8 185 68 Q225 92 260 115 L260 155 Z" fill="#4ade80" />
+            <path d="M0 155 L0 72 Q95 38 210 95 L250 155 Z" fill="#22c55e" />
+            <!-- 森の木々 -->
+            <g>
+              <rect x="40" y="72" width="6" height="18" fill="#78350f" />
+              <circle cx="43" cy="66" r="15" fill="#15803d" />
+              <rect x="92" y="54" width="6" height="20" fill="#78350f" />
+              <circle cx="95" cy="48" r="17" fill="#166534" />
+              <rect x="148" y="74" width="6" height="18" fill="#78350f" />
+              <circle cx="151" cy="68" r="14" fill="#15803d" />
+            </g>
+            <!-- 吉野川（中央：川エリア） -->
+            <path d="M210 112 Q350 96 475 110 L475 155 L210 155 Z" fill="#38bdf8" />
+            <path d="M210 128 Q350 115 475 128 L475 155 L210 155 Z" fill="#0ea5e9" />
+            <!-- 干潟・砂浜（川と海のあいだ） -->
+            <path d="M445 104 Q510 92 565 112 L565 155 L445 155 Z" fill="#fde68a" />
+            <!-- 河口・海（右：海エリア） -->
+            <path d="M475 114 Q600 100 720 112 L720 155 L475 155 Z" fill="#0284c7" />
+            <path d="M510 132 Q620 122 720 134 L720 155 L510 155 Z" fill="#0369a1" />
+
+            <!-- 森から川へ栄養が流れる矢印 -->
+            <g class="animate-flow" style="transform-origin: 240px 88px;">
+              <path d="M188 76 Q235 62 282 94" stroke="#f59e0b" stroke-width="5" stroke-dasharray="7 5" fill="none" stroke-linecap="round" />
+              <polygon points="288,98 274,97 282,84" fill="#f59e0b" />
+            </g>
+            <!-- 川から河口・海へ栄養が流れる矢印 -->
+            <g class="animate-flow" style="transform-origin: 470px 92px;">
+              <path d="M415 94 Q465 74 515 96" stroke="#f59e0b" stroke-width="5" stroke-dasharray="7 5" fill="none" stroke-linecap="round" />
+              <polygon points="522,99 508,101 514,87" fill="#f59e0b" />
+            </g>
+
+            <!-- 栄養ラベル（JSでモード切替） -->
+            <rect x="172" y="18" width="166" height="28" rx="14" fill="#ffffff" opacity="0.92" />
+            <text id="svgFlowLabel1" x="255" y="37" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">🍂 もりの えいよう ➡</text>
+
+            <rect x="405" y="18" width="166" height="28" rx="14" fill="#ffffff" opacity="0.92" />
+            <text id="svgFlowLabel2" x="488" y="37" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">💧 かわから うみへ ➡</text>
+
+            <!-- 下部エリア名ラベル -->
+            <text id="svgAreaForest" x="105" y="143" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">⛰️ びざん（もり）</text>
+            <text id="svgAreaRiver" x="345" y="143" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">🌊 よしのがわ（かわ）</text>
+            <text id="svgAreaSea" x="615" y="143" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">🏖️ かこう・ひがた・うみ</text>
+          </svg>
+        </div>
+
+        <!-- 3つの生息エリア連動ボード（左/上：眉山・森 → 中央：吉野川・川 → 右/下：河口・干潟・海） -->
+        <div class="grid grid-cols-1 md:grid-cols-11 gap-2.5 items-stretch">
+          <!-- エリア1：眉山・森エリア -->
+          <div class="md:col-span-3 rounded-2xl bg-gradient-to-b from-emerald-50 to-green-100/80 border-2 border-emerald-300 p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 id="mapForestHeading" class="text-sm sm:text-base font-extrabold text-emerald-900">
+                ⛰️ びざん・もり エリア
+              </h3>
+              <span id="mapForestCount" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-emerald-700">0/5</span>
+            </div>
+            <div id="mapForestList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2 flex-1 content-start">
+              <!-- JSで生き物ミニカードを生成 -->
+            </div>
+          </div>
+
+          <!-- 栄養の矢印（森 → 川） -->
+          <div class="md:col-span-1 flex md:flex-col items-center justify-center py-1 text-amber-600 font-extrabold text-xs text-center">
+            <span class="text-2xl md:hidden">⬇️</span>
+            <span class="text-2xl hidden md:inline">➡️</span>
+            <span id="arrowText1" class="leading-tight mt-0.5">えいよう</span>
+          </div>
+
+          <!-- エリア2：吉野川・川エリア -->
+          <div class="md:col-span-3 rounded-2xl bg-gradient-to-b from-sky-50 to-cyan-100/80 border-2 border-sky-300 p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 id="mapRiverHeading" class="text-sm sm:text-base font-extrabold text-sky-900">
+                🌊 よしのがわ
+              </h3>
+              <span id="mapRiverCount" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-sky-700">0/5</span>
+            </div>
+            <div id="mapRiverList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2 flex-1 content-start">
+              <!-- JSで生き物ミニカードを生成 -->
+            </div>
+            <div id="riverFlowNote" class="mt-2.5 p-2 rounded-xl bg-white/75 text-[11px] font-bold text-sky-800 text-center leading-snug">
+              もりの みずが ながれるよ！
+            </div>
+          </div>
+
+          <!-- 栄養の矢印（川 → 海） -->
+          <div class="md:col-span-1 flex md:flex-col items-center justify-center py-1 text-sky-600 font-extrabold text-xs text-center">
+            <span class="text-2xl md:hidden">⬇️</span>
+            <span class="text-2xl hidden md:inline">➡️</span>
+            <span id="arrowText2" class="leading-tight mt-0.5">うみへ</span>
+          </div>
+
+          <!-- エリア3：河口・干潟・海エリア -->
+          <div class="md:col-span-3 rounded-2xl bg-gradient-to-b from-cyan-50 to-blue-100/90 border-2 border-blue-300 p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 id="mapSeaHeading" class="text-sm sm:text-base font-extrabold text-blue-900">
+                🏖️ かこう・うみ
+              </h3>
+              <span id="mapSeaCount" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-blue-700">0/5</span>
+            </div>
+            <div id="mapSeaList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2 flex-1 content-start">
+              <!-- JSで生き物ミニカードを生成 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- コレクションリセット（確認モーダル付き・展示会向け） -->
+        <div class="mt-4 flex justify-end">
+          <button type="button" onclick="openResetModal()" id="resetMapBtn"
+            class="text-xs font-bold text-slate-400 hover:text-rose-500 underline cursor-pointer transition">
+            マップの きろくを リセットする
+          </button>
+        </div>
+      </div>
+
+      <!-- きょうのエコ・ミッション -->
+      <div id="resultMissionCard" class="rounded-3xl shadow-lg bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 p-1">
+        <div class="bg-white/95 rounded-[22px] p-5 sm:p-7">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-xl">🌍</span>
+            <h2 id="missionTitle" class="text-lg sm:text-xl font-extrabold text-emerald-800">
+              【きょうの エコ・ミッション】
+            </h2>
+          </div>
+          <ul id="missionList" class="space-y-3 text-sm sm:text-base font-bold text-slate-700">
+            <!-- JSでモードに応じたミッション文を挿入 -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- もういちどあそぶボタン -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pb-4">
+        <button id="replayCourseBtn" type="button" onclick="backToCourseSelect()"
+          class="btn-3d w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-extrabold text-base sm:text-lg border-b-[5px] border-teal-700 shadow-lg cursor-pointer">
+          <span id="replayCourseBtnText">🔄 もういちど あそぶ（コースを えらぶ）</span>
+        </button>
+        <button id="replayHomeBtn" type="button" onclick="goHome()"
+          class="btn-3d w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-base border-2 border-slate-200 border-b-[5px] border-b-slate-300 shadow-sm cursor-pointer">
+          <span id="replayHomeBtnText">🏠 モード せんたくへ もどる</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       答え合わせポップアップ（モーダル）
+       ========================================================= -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+    <div id="feedbackCard" class="animate-modal-in w-full max-w-lg bg-white rounded-3xl shadow-2xl border-4 overflow-hidden">
+      <!-- 上部バナー -->
+      <div id="feedbackBanner" class="px-6 py-4 text-center">
+        <div id="feedbackSymbol" class="text-5xl sm:text-6xl font-extrabold leading-none">⭕</div>
+        <h3 id="feedbackHeading" class="mt-2 text-2xl sm:text-3xl font-extrabold">せいかい！</h3>
+        <!-- 生き物ゲット通知バッジ（該当問題で正解した時だけ表示） -->
+        <div id="getCreatureBadge" class="hidden mt-2 inline-block px-3.5 py-1 rounded-full bg-white/95 text-emerald-700 text-xs sm:text-sm font-extrabold shadow-sm">
+          🎉 マップに いきものを ゲット！
+        </div>
+      </div>
+
+      <!-- 正解と解説 -->
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3.5">
+          <div id="correctAnswerLabel" class="text-xs font-extrabold text-sky-700 mb-1">せいかい</div>
+          <div id="correctAnswerText" class="text-base sm:text-lg font-extrabold text-slate-800 leading-snug">
+            マハゼ
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+          <div id="explanationLabel" class="text-xs font-extrabold text-emerald-700 mb-1">💡 かいせつ</div>
+          <p id="explanationText" class="text-sm sm:text-base font-bold text-slate-700 leading-relaxed">
+            かいせつぶんが ここに はいります。
+          </p>
+        </div>
+
+        <button id="nextBtn" type="button" onclick="nextQuestion()"
+          class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-extrabold text-lg border-b-[5px] border-teal-700 shadow-md cursor-pointer">
+          つぎへ ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       マップ用：生き物ミニ図鑑モーダル
+       ========================================================= -->
+  <div id="creatureDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" onclick="if(event.target === this) closeCreatureDetailModal()">
+    <div class="animate-modal-in w-full max-w-md bg-white rounded-3xl shadow-2xl border-4 border-emerald-300 overflow-hidden">
+      <!-- 大きな写真（または絵文字）エリア -->
+      <div id="detailMediaBg" class="relative w-full min-h-[200px] sm:min-h-[230px] flex flex-col items-center justify-center p-4 bg-gradient-to-br from-sky-100 to-emerald-100">
+        <button type="button" onclick="closeCreatureDetailModal()" aria-label="閉じる"
+          class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-slate-600 font-extrabold flex items-center justify-center shadow-sm cursor-pointer">
+          ✕
+        </button>
+        <div id="detailIllust" class="hidden w-full max-w-[280px] rounded-2xl bg-white/90 border-2 border-white shadow-md p-2 flex items-center justify-center overflow-hidden"></div>
+        <img id="detailPhoto" src="" alt="" class="hidden max-h-[210px] w-auto max-w-full rounded-2xl shadow-md object-contain bg-white/85 p-1" />
+        <div id="detailEmojiBox" class="w-28 h-28 rounded-3xl bg-white/85 border-2 border-dashed border-emerald-300 flex items-center justify-center text-6xl shadow-sm select-none animate-float">
+          🐟
+        </div>
+      </div>
+
+      <!-- 出典クレジットバー（登録されている場合のみ表示） -->
+      <div id="detailCreditBar" class="hidden px-4 py-1.5 bg-slate-50 border-y border-slate-100 text-[11px] font-bold text-slate-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5"></div>
+
+      <!-- 名前・エリアバッジ・生態解説 -->
+      <div class="p-5 sm:p-6 space-y-3.5">
+        <div class="text-center">
+          <span id="detailAreaBadge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 border border-sky-200">
+            🌊 よしのがわ・かわ
+          </span>
+          <h3 id="detailName" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-800">
+            マハゼ
+          </h3>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+          <div id="detailDescLabel" class="text-xs font-extrabold text-emerald-700 mb-1">📖 いきもの ずかん</div>
+          <p id="detailDesc" class="text-sm sm:text-base font-bold text-slate-700 leading-relaxed">
+            せつめいぶんが ここに はいります。
+          </p>
+          <p id="detailRefSource" class="mt-2 pt-2 border-t border-emerald-200/70 text-[11px] font-bold text-emerald-800/80"></p>
+        </div>
+
+        <button id="detailCloseBtn" type="button" onclick="closeCreatureDetailModal()"
+          class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-extrabold text-base border-b-[4px] border-teal-700 shadow-md cursor-pointer">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       全15種類コンプリート特別お祝い（認定証モーダル）
+       ========================================================= -->
+  <div id="completeCertModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+    <div class="animate-modal-in w-full max-w-lg rounded-3xl bg-gradient-to-br from-amber-300 via-yellow-200 to-emerald-300 p-1.5 shadow-2xl">
+      <div class="bg-white rounded-[22px] p-6 sm:p-8 text-center relative overflow-hidden border-2 border-dashed border-amber-400">
+        <!-- 装飾リボン -->
+        <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-100 text-amber-800 text-xs sm:text-sm font-extrabold border border-amber-300">
+          <span>✨</span>
+          <span id="certSubBadge">ぜん 15 しゅるい コンプリート！</span>
+          <span>✨</span>
+        </div>
+
+        <div class="text-7xl sm:text-8xl my-3 animate-float select-none">🏆</div>
+
+        <h3 id="certTitle" class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-snug bg-gradient-to-r from-amber-600 via-emerald-600 to-sky-600 bg-clip-text text-transparent">
+          🏆 とくしま BIOGLOW マスター にんていしょう！
+        </h3>
+
+        <div class="mt-4 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-emerald-50 border-2 border-amber-200 p-4 sm:p-5">
+          <p id="certMessage" class="text-sm sm:text-base font-extrabold text-slate-700 leading-relaxed">
+            よしのがわと びざんの 15しゅるいの いきものを すべて はっけんし、もり・かわ・うみの つながりを マスター したことを しょうめい します！
+          </p>
+        </div>
+
+        <button id="certCloseBtn" type="button" onclick="closeCompleteCertModal()"
+          class="btn-3d mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 hover:from-amber-500 hover:to-emerald-600 text-white font-extrabold text-base sm:text-lg border-b-[5px] border-amber-700 shadow-lg cursor-pointer">
+          🗺️ マップで ずかんを みる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       マップ記録リセット確認モーダル（confirm()不使用）
+       ========================================================= -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+    <div class="animate-modal-in w-full max-w-sm bg-white rounded-3xl shadow-2xl border-2 border-slate-200 p-6 text-center">
+      <div class="text-4xl mb-2">🧹</div>
+      <h3 id="resetModalTitle" class="text-lg font-extrabold text-slate-800 mb-2">
+        ずかんを リセット する？
+      </h3>
+      <p id="resetModalDesc" class="text-sm font-bold text-slate-600 mb-5 leading-relaxed">
+        いままでに あつめた いきものの きろくが ぜんぶ「？」に もどるよ。
+      </p>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeResetModal()" id="resetCancelBtn"
+          class="btn-3d flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm cursor-pointer">
+          やめる
+        </button>
+        <button type="button" onclick="confirmResetCollection()" id="resetConfirmBtn"
+          class="btn-3d flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm cursor-pointer">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ブラウザ写真登録（写真管理）モーダル
+       ========================================================= -->
+  <div id="photoManagerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="animate-modal-in w-full max-w-2xl max-h-[88vh] bg-white rounded-3xl shadow-2xl border-2 border-sky-200 flex flex-col overflow-hidden">
+      <!-- ヘッダー -->
+      <div class="px-5 py-4 bg-gradient-to-r from-sky-50 to-emerald-50 border-b border-sky-100 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+            <span>📷</span>
+            <span>しゃしん とうろく・出典管理（ブラウザ保存）</span>
+          </h3>
+          <p class="text-xs font-bold text-slate-600 mt-0.5">
+            Wikipedia等のクレジット文をそのままコピペするだけで、著作者・引用元・URLを自動入力します。フォルダ内の <code class="px-1 py-0.5 bg-white rounded border border-slate-200 text-sky-700">source.txt</code> にも対応！
+          </p>
+        </div>
+        <button type="button" onclick="closePhotoManager()"
+          class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- source.txt 読み込み・書き出しツールバー -->
+      <div class="px-4 sm:px-5 py-3 bg-amber-50/70 border-b border-amber-100 space-y-2 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="btn-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer shadow-sm">
+              <span>📄 source.txt を読み込む</span>
+              <input type="file" accept=".txt,.json,.csv,.js" class="hidden" onchange="handleSourceTxtUpload(this)" />
+            </label>
+            <button type="button" onclick="downloadSourceTxt()"
+              class="btn-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-amber-300 text-amber-800 text-xs font-extrabold cursor-pointer shadow-sm">
+              <span>💾 source.txt 書き出し</span>
+            </button>
+            <button type="button" onclick="downloadSourceJs()"
+              class="btn-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-sm">
+              <span>⚡ source.js 書き出し（直開き自動読込用）</span>
+            </button>
+          </div>
+          <span id="sourceTxtStatus" class="text-[11px] font-bold text-amber-800"></span>
+        </div>
+        <p class="text-[11px] font-bold text-amber-900/80 leading-snug">
+          💡 パソコンでHTMLを直接開くとブラウザの制限で <code class="bg-white px-1 rounded">source.txt</code> が自動読込されません。「📄 読み込む」から選ぶか、「⚡ source.js 書き出し」で同じフォルダに保存すると次回から自動で読み込まれます！
+        </p>
+      </div>
+
+      <!-- 写真スロット一覧 -->
+      <div id="photoSlotList" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 gap-3 flex-1">
+        <!-- JSで各生き物・テーマの写真登録カードを生成 -->
+      </div>
+
+      <!-- モーダルフッター -->
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closePhotoManager()"
+          class="btn-3d px-6 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm shadow-sm cursor-pointer">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       写真の出典・クレジット一覧モーダル
+       ========================================================= -->
+  <div id="creditListModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="animate-modal-in w-full max-w-2xl max-h-[85vh] bg-white rounded-3xl shadow-2xl border-2 border-emerald-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-emerald-50 to-sky-50 border-b border-emerald-100 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+            <span>📄</span>
+            <span>写真の著作者・引用元一覧</span>
+          </h3>
+          <p class="text-xs font-bold text-slate-600 mt-0.5">
+            クイズで使用している写真・イラストの出典情報（source.txt / ブラウザ設定）
+          </p>
+        </div>
+        <button type="button" onclick="closeCreditListModal()"
+          class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+          ✕
+        </button>
+      </div>
+      <div id="creditListBody" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
+        <!-- JSで一覧を生成 -->
+      </div>
+      <!-- クイズ解説の参考文献（公的機関・公式資料） -->
+      <div class="px-5 py-3 bg-emerald-50/70 border-t border-emerald-100 text-[11px] font-bold text-slate-600 space-y-1 shrink-0 max-h-36 overflow-y-auto">
+        <div class="text-xs font-extrabold text-emerald-800">📚 クイズ解説の主な参考文献（公的機関・公式資料）</div>
+        <div>・国土交通省（河川水辺の国勢調査・太田川/利根川/阿賀川 河川事務所 生き物図鑑）</div>
+        <div>・徳島県（吉野川・旧吉野川 魚類調査）／徳島県立博物館（博物館ニュース第27号 ほか）</div>
+        <div>・公益財団法人 日本野鳥の会（探鳥地ガイド「眉山」・コゲラ/ヤマガラ生態解説）</div>
+        <div>・環境省（レッドリスト・外来種被害予防3原則・海洋プラスチックごみ資料・中国四国環境局）</div>
+        <div>・水産庁（漁業活動による環境保全）／林野庁（森林環境教育手引き書）／厚生労働省（自然毒リスクプロファイル）／大阪府立環境農林水産総合研究所（淡水魚図鑑）</div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeCreditListModal()"
+          class="btn-3d px-6 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-sm cursor-pointer">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       フッター
+       ========================================================= -->
+  <footer class="py-4 px-4 text-center text-xs text-slate-400 font-bold flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+    <span>とくしま 川と森の 生き物クイズ 🌿 FLL プロジェクト</span>
+    <button type="button" onclick="openCreditListModal()" class="text-sky-600 hover:text-sky-700 underline cursor-pointer">
+      📄 写真の出典・クレジット一覧
+    </button>
+  </footer>
+
+  <!-- リセット完了などの通知トースト（alert()不使用） -->
+  <div id="appToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-xs sm:text-sm font-extrabold shadow-xl whitespace-nowrap">
+    🧹 ずかんを 初期状態にもどしました！
+  </div>
+
+  <!--
+    =========================================================
+    ★ HTMLファイル内に直接出典を書き込むこともできます（任意）
+    同じフォルダに source.js を置くか、ここに直接コピペすれば
+    file:// 直開きでも確実に自動読み込みされます。
+    =========================================================
+  -->
+  <script type="text/plain" id="embeddedSourceTxt">
+# 例：
+# haze.jpg | Totti - 投稿者自身による著作物, CC 表示-継承 4.0, https://commons.wikimedia.org/wiki/Special:Redirect/page/120667285による
+  </script>
+  <!-- 同じフォルダに source.js がある場合は file:// 直開きでも自動で読み込まれます -->
+  <script src="source.js" onerror="/* source.js未配置時は無視 */"></script>
+
+  <!-- =========================================================
+       JavaScript：効果音・読み上げ・クイズデータ・マップ連携
+       ========================================================= -->
+  <script>
+    /* ===========================================================
+       1. Web Audio API 効果音＆消音管理（外部音声ファイル不要）
+       =========================================================== */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, type, startTime, duration, volume = 0.22) {
+      const ctx = getAudioContext();
+      if (!ctx || isMuted) return;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playTapSound() {
+      if (isMuted) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      playTone(587.33, 'sine', ctx.currentTime, 0.08, 0.14);
+    }
+
+    function playCorrectSound() {
+      if (isMuted) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // ピンポーン♪
+      playTone(659.25, 'sine', now, 0.16, 0.24);
+      playTone(880.00, 'sine', now + 0.15, 0.38, 0.26);
+    }
+
+    function playWrongSound() {
+      if (isMuted) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // ブブー
+      playTone(165.0, 'sawtooth', now, 0.18, 0.16);
+      playTone(146.83, 'sawtooth', now + 0.20, 0.32, 0.16);
+    }
+
+    function playFanfareSound() {
+      if (isMuted) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        playTone(freq, 'triangle', now + i * 0.11, i === notes.length - 1 ? 0.45 : 0.16, 0.22);
+      });
+    }
+
+    function updateMuteButtonUI() {
+      const iconEl = document.getElementById('muteIcon');
+      const textEl = document.getElementById('muteText');
+      const btnEl = document.getElementById('muteBtn');
+      if (!iconEl || !textEl || !btnEl) return;
+
+      const isHira = typeof currentMode === 'undefined' || currentMode === 'hiragana';
+      if (isMuted) {
+        iconEl.textContent = '🔇';
+        textEl.textContent = isHira ? 'おと OFF' : '消音中';
+        btnEl.classList.remove('bg-sky-50', 'border-sky-200', 'text-sky-800');
+        btnEl.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-500');
+      } else {
+        iconEl.textContent = '🔊';
+        textEl.textContent = isHira ? 'おと ON' : '音 ON';
+        btnEl.classList.remove('bg-slate-100', 'border-slate-300', 'text-slate-500');
+        btnEl.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800');
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      updateMuteButtonUI();
+      if (!isMuted) {
+        playTapSound();
+      } else {
+        stopSpeaking();
+      }
+    }
+
+    /* ===========================================================
+       2. Web Speech API 音声読み上げ機能（問題文）
+       =========================================================== */
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      const speakBtn = document.getElementById('speakBtn');
+      if (speakBtn) {
+        speakBtn.classList.remove('speaking-active');
+      }
+    }
+
+    function speakCurrentQuestion() {
+      if (!('speechSynthesis' in window)) {
+        showToast('このブラウザは音声読み上げに対応していません');
+        return;
+      }
+
+      const speakBtn = document.getElementById('speakBtn');
+      if (window.speechSynthesis.speaking) {
+        stopSpeaking();
+        return;
+      }
+
+      const qObj = selectedQuestions[currentIndex];
+      if (!qObj) return;
+      const rawText = qObj[currentMode].question || '';
+      // カッコ内のふりがな（例：河口（かこう））を除去して自然な読み上げにする
+      const cleanText = rawText.replace(/（[^）]+）/g, '').replace(/\([^)]+\)/g, '');
+
+      stopSpeaking();
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = 'ja-JP';
+      utter.rate = currentMode === 'hiragana' ? 0.92 : 1.0;
+      utter.pitch = 1.05;
+
+      utter.onstart = () => {
+        if (speakBtn) speakBtn.classList.add('speaking-active');
+      };
+      utter.onend = () => {
+        if (speakBtn) speakBtn.classList.remove('speaking-active');
+      };
+      utter.onerror = () => {
+        if (speakBtn) speakBtn.classList.remove('speaking-active');
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* ===========================================================
+       3. マップ＆図鑑用の生き物マスターデータ（全15種）
+       ※ 生息エリア：forest（眉山・森）/ river（吉野川・川）/ sea（河口・干潟・海）
+       ※ 解説は国土交通省・環境省・水産庁・林野庁・徳島県立博物館・日本野鳥の会等の公的資料に基づき作成
+       =========================================================== */
+    const CREATURES_MASTER = [
+      {
+        id: 'haze',
+        area: 'river',
+        emoji: '🐟',
+        image: 'haze.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'マハゼ',
+        kanjiName: 'マハゼ',
+        refSource: '参考：国土交通省（河川水辺の国勢調査・魚類図鑑）、徳島県 魚類調査',
+        hiraganaDesc: 'よしのがわの かわと うみの みずが まざる ばしょ（きすいいき）の すなや どろの そこに たくさん すんでいる さかな だよ。ゴカイや ちいさな エビを たべて そだつんだ。',
+        kanjiDesc: '吉野川の河口（かこう）などの汽水域（きすいいき）に広がる砂泥底（さでいてい）に多くすむ魚です。ゴカイや小さなエビなどを食べて育ち、春にはオスが穴をほって卵を守ります。'
+      },
+      {
+        id: 'ayu',
+        area: 'river',
+        emoji: '🐟🌿',
+        image: 'ayu.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'アユ',
+        kanjiName: 'アユ',
+        refSource: '参考：公益社団法人 日本水産資源保護協会、国土交通省 河川資料',
+        hiraganaDesc: 'きれいな かわの いしに ついた コケを たべて そだつ さかな だよ。からだから スイカや キュウリに にた さわやかな においが するんだ！',
+        kanjiDesc: 'きれいな川の石についた良質なコケ（藻類）を食べて育つ魚です。水質のよい川で育ったアユはスイカやキュウリに似た香りを持つため、「香魚（こうぎょ）」と呼ばれます。'
+      },
+      {
+        id: 'mokuzugani',
+        area: 'river',
+        emoji: '🦀🌿',
+        image: 'mokuzugani.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'モクズガニ',
+        kanjiName: 'モクズガニ',
+        refSource: '参考：国土交通省 河川水辺の国勢調査（吉野川）',
+        hiraganaDesc: 'ハサミに フサフサの けが びっしり はえて いる カニ だよ。ふだんは かわで くらして、あきに なると たまごを うむために かわを くだって うみへ いくんだ。',
+        kanjiDesc: 'ハサミにフサフサの毛がびっしり生えているイワガニの仲間です。ふだんは吉野川などの川でくらし、秋になると産卵（さんらん）のために川を下って海へ向かいます。'
+      },
+      {
+        id: 'tenagaebi',
+        area: 'river',
+        emoji: '🦐',
+        image: 'tenagaebi.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'テナガエビ',
+        kanjiName: 'テナガエビ',
+        refSource: '参考：国土交通省 河川水辺の国勢調査（吉野川）、旭川淡水魚水族館',
+        hiraganaDesc: 'ひるまは いしの したや みずくさの かげに かくれて いる エビ だよ。オスの 2ばんめの あし（ハサミ）は じぶんの からだよりも ながく なる ことが あるんだ。',
+        kanjiDesc: '夜行性（やこうせい）で、昼間は川の石の下や水草の茂みに隠れています。2番目の脚が変化した長いハサミが特徴で、オスは体長よりも長いハサミを持つことがあります。'
+      },
+      {
+        id: 'kawasemi',
+        area: 'river',
+        emoji: '🐦💎',
+        image: 'kawasemi.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'カワセミ',
+        kanjiName: 'カワセミ',
+        refSource: '参考：国土交通省 河川事務所 生き物紹介、日本野鳥の会',
+        hiraganaDesc: 'あざやかな あおい はねから「そらとぶ ほうせき」と よばれる とり だよ。かわべの こえだに とまって、みずの なかの こざかなめがけて とびこんで つかまえるんだ！',
+        kanjiDesc: 'ヒスイのような美しい羽の色から「空飛ぶ宝石（ほうせき）」と呼ばれます。水辺の小枝に止まって川面を見つめ、小魚めがけて一直線にダイブしてくちばしで捕らえます。'
+      },
+      {
+        id: 'hiragi',
+        area: 'sea',
+        emoji: '✨🐟',
+        image: 'hiragi.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'ヒイラギ',
+        kanjiName: 'ヒイラギ',
+        refSource: '参考：徳島県 魚類調査、大阪府立環境農林水産総合研究所 淡水魚図鑑',
+        hiraganaDesc: 'よしのがわの かこうにも たくさん すむ ひらべったい さかな だよ。のどの まわりに「ひかる バクテリア」を すまわせて、おなかを ひからせる すごい しくみを もって いるんだ。',
+        kanjiDesc: '吉野川河口でも多く確認されている銀色の魚です。食道のまわりに発光（はっこう）バクテリアを共生させる発光器を持ち、お腹を光らせて下からの影を消して身を守ります。'
+      },
+      {
+        id: 'fugu',
+        area: 'sea',
+        emoji: '🐡',
+        image: 'fugu.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'クサフグ',
+        kanjiName: 'クサフグ',
+        refSource: '参考：厚生労働省「自然毒のリスクプロファイル」、国立科学博物館',
+        hiraganaDesc: 'おどろくと みずや くうきを のみこんで まるく ふくらむ さかな だよ。かわや おなかの なかに つよい どくが あるから、ぜったいに さわったり たべたり しないでね。',
+        kanjiDesc: '河口や沿岸で見られるフグの仲間で、敵におそわれると水や空気を飲みこんでふくらみます。皮や内臓に「テトロドトキシン」という猛毒（もうどく）を持つため注意が必要です。'
+      },
+      {
+        id: 'tobihaze',
+        area: 'sea',
+        emoji: '🐸🐟',
+        image: 'tobihaze.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'トビハゼ',
+        kanjiName: 'トビハゼ',
+        refSource: '参考：徳島県 魚類調査、環境省レッドリスト、渋川マリン水族館',
+        hiraganaDesc: 'よしのがわの どろの ひがたに すむ さかな だよ。むなビレで はいまわったり、おビレで ピョンピョン はねたり できて、ひふでも いきが できるんだ。へって いる たいせつな いきもの だよ。',
+        kanjiDesc: '吉野川の泥干潟（どろひがた）にすむ魚です。胸ビレで這い、尾ビレではねて移動し、エラだけでなく皮膚呼吸（ひふこきゅう）も得意です。環境省レッドリストの準絶滅危惧（じゅんぜつめつきぐ）に指定されています。'
+      },
+      {
+        id: 'shiomaneki',
+        area: 'sea',
+        emoji: '🦀',
+        image: 'shiomaneki.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'シオマネキ',
+        kanjiName: 'シオマネキ',
+        refSource: '参考：徳島県立博物館 博物館ニュース第27号（吉野川河口住吉干潟）',
+        hiraganaDesc: 'よしのがわ かこうの ヨシが はえた どろの ひがたに すむ カニ だよ。オスは かたほうの ハサミだけ とても おおきく、ハサミを ふって しおを まねく ように うごくんだ。',
+        kanjiDesc: '吉野川河口のヨシが生えている泥干潟にすむカニです。オスの片側のハサミが非常に大きく、干潟でハサミをふってアピールする姿が「潮を招く」ように見えることから名付けられました。'
+      },
+      {
+        id: 'asari',
+        area: 'sea',
+        emoji: '🐚',
+        image: 'asari.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'アサリ',
+        kanjiName: 'アサリ',
+        refSource: '参考：水産庁「漁業活動による環境保全」、国土技術政策総合研究所',
+        hiraganaDesc: 'かこうや ひがたの すなの なかに すむ かい だよ。うみの みずを すいこんで プランクトンや よごれの つぶを たべ、きれいな みずを はきだして うみを きれいに して くれるんだ。',
+        kanjiDesc: '河口（かこう）や干潟（ひがた）の砂の中にすむ二枚貝です。海水をろ過してプランクトンやにごりのもとを食べ、きれいな水をはき出すことで海を浄化する「天然の浄水器」の働きをしています。'
+      },
+      {
+        id: 'kogera',
+        area: 'forest',
+        emoji: '🐦',
+        image: 'kogera.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'コゲラ',
+        kanjiName: 'コゲラ',
+        refSource: '参考：公益財団法人 日本野鳥の会（探鳥地ガイド「眉山」・キツツキ特集）',
+        hiraganaDesc: 'びざんで 1ねんじゅう みられる、にほん で いちばん ちいさな キツツキ だよ。くちばしで きを コンコン たたいて なかの むしを たべ、もりの けんこうを まもって くれるんだ。',
+        kanjiDesc: '眉山で通年観察できる、全長約15cm（スズメ大）の日本最小のキツツキです。木をつついて害虫を食べることで森林の健康を保ち、古い巣穴は他の野鳥や小動物にも再利用されます。'
+      },
+      {
+        id: 'yamagara',
+        area: 'forest',
+        emoji: '🐦🌰',
+        image: 'yamagara.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'ヤマガラ',
+        kanjiName: 'ヤマガラ',
+        refSource: '参考：公益財団法人 日本野鳥の会（探鳥地ガイド「眉山」・埼玉支部）',
+        hiraganaDesc: 'びざんで 1ねんじゅう みられる、おなかが レンガいろの とり だよ。エサの すくない ふゆに そなえて、きの われめ などに きの みを かくして ちょきん するんだ。',
+        kanjiDesc: '眉山で1年中見られる、お腹が鮮やかなレンガ色の小鳥です。エゴノキなどの木の実が大好物で、樹木の割れ目などに実を隠しておく「貯食（ちょしょく）」で冬を乗り切ります。'
+      },
+      {
+        id: 'mejiro',
+        area: 'forest',
+        emoji: '🐦🌸',
+        image: 'mejiro.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'メジロ',
+        kanjiName: 'メジロ',
+        refSource: '参考：公益財団法人 日本野鳥の会（探鳥地ガイド「眉山」）、大阪市立自然史博物館',
+        hiraganaDesc: 'びざんで 1ねんじゅう みられる、めの まわりの まっしろな わっかが めじるしの とり だよ。はなの ミツを すう ときに かふんを はこぶ おてつだいも して いるんだ。',
+        kanjiDesc: '眉山で通年観察できる小鳥で、目のまわりの白い輪（アイリング）が特徴です。花のミツを吸う際にくちばしや顔に花粉がつき、他の花へ運ぶことで森の植物の受粉（じゅふん）を助けています。'
+      },
+      {
+        id: 'kuwagata',
+        area: 'forest',
+        emoji: '🪲',
+        image: 'kuwagata.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'クワガタムシ',
+        kanjiName: 'クワガタムシ',
+        refSource: '参考：林野庁・森林生態系資料（朽ち木と分解者）',
+        hiraganaDesc: 'おおきな あごが かっこいい もりの むし だよ。ようちゅうは キノコの なかまが やわらかく した くさった きを たべて、もりの つちへ かえす たいせつな やくわりを して いるんだ。',
+        kanjiDesc: '成虫は樹液（じゅえき）を吸い、幼虫はキノコの仲間（腐朽菌）が分解した朽ち木を食べて育ちます。倒れた木を森の土へ還す「森の分解者」として、豊かな森づくりを支えています。'
+      },
+      {
+        id: 'tanuki',
+        area: 'forest',
+        emoji: '🦝',
+        image: 'tanuki.png', // ★ここに用意した画像ファイルを入れる
+        hiraganaName: 'タヌキ',
+        kanjiName: 'タヌキ',
+        refSource: '参考：環境省 中国四国環境局（ためフン場観察記録）',
+        hiraganaDesc: 'びざんの ような さとやまに すむ どうぶつ だよ。きまった ばしょに フンを する「ためフンば」で、においで なかまと じょうほうこうかんを して いると かんがえられて いるんだ。',
+        kanjiDesc: '眉山などの里山にすむ哺乳類です。決まった場所にフンをする「ためフン場」で、においでタヌキ同士が情報交換をしていると考えられています。食べた木の実の種を運ぶ働きもあります。'
+      }
+    ];
+
+    /* ===========================================================
+       4. エリア・ジャンルバッジ定義
+       =========================================================== */
+    const AREA_BADGES = {
+      river: {
+        emoji: '🌊',
+        hiragana: 'よしのがわ（かわ）エリア',
+        kanji: '吉野川（川）エリア',
+        badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200',
+        mediaBg: 'from-sky-100 via-cyan-50 to-blue-100'
+      },
+      river_mouth: {
+        emoji: '🌊',
+        hiragana: 'かわ・かこう エリア',
+        kanji: '川・河口（かこう）エリア',
+        badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200',
+        mediaBg: 'from-sky-100 via-cyan-50 to-blue-100'
+      },
+      sea_mouth: {
+        emoji: '🏖️',
+        hiragana: 'かこう・うみ エリア',
+        kanji: '河口・海エリア',
+        badgeClass: 'bg-blue-100 text-blue-800 border border-blue-200',
+        mediaBg: 'from-cyan-100 via-sky-50 to-blue-100'
+      },
+      tidal_flat: {
+        emoji: '🦀',
+        hiragana: 'かこう・ひがた エリア',
+        kanji: '河口・干潟（ひがた）エリア',
+        badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200',
+        mediaBg: 'from-amber-50 via-cyan-50 to-sky-100'
+      },
+      forest: {
+        emoji: '⛰️',
+        hiragana: 'もり・びざん エリア',
+        kanji: '森・眉山（びざん）エリア',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        mediaBg: 'from-emerald-100 via-green-50 to-lime-100'
+      },
+      connection: {
+        emoji: '🌿',
+        hiragana: 'もりと かわの つながり',
+        kanji: '森と川のつながり',
+        badgeClass: 'bg-teal-100 text-teal-800 border border-teal-200',
+        mediaBg: 'from-emerald-100 via-teal-50 to-sky-100'
+      },
+      environment: {
+        emoji: '🌍',
+        hiragana: 'かんきょうを まもろう',
+        kanji: '環境（かんきょう）問題',
+        badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+        mediaBg: 'from-rose-50 via-amber-50 to-sky-100'
+      }
+    };
+
+    /* ===========================================================
+       5. コースA：「写真・イラストで！生き物あてクイズ」（全15問）
+       =========================================================== */
+    const COURSE_A_DATA = [
+      {
+        id: 'A1',
+        creatureId: 'haze',
+        badge: 'river_mouth',
+        emoji: '🐟',
+        image: 'haze.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわの かわ・かこう エリアに すむ この いきものの なまえは なにかな？',
+          choices: ['マハゼ', 'ヒイラギ', 'クサフグ', 'メダカ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「マハゼ」！ よしのがわの かわと うみの みずが まざる ばしょの すなや どろの そこに たくさん すんで いるよ。\nゴカイや ちいさな エビを たべて そだつんだ。'
+        },
+        kanji: {
+          question: '吉野川の川・河口（かこう）エリアにすむ、この生き物の名前は何でしょうか？',
+          choices: ['マハゼ', 'ヒイラギ', 'クサフグ', 'メダカ'],
+          correctIndex: 0,
+          explanation: '正解は「マハゼ」です！吉野川の河口域（汽水域）の砂やどろの底に多くすむ身近な魚で、徳島県の調査でも多くの地点で確認されています。ゴカイや小さなエビを食べて育ち、春にはオスが穴をほって卵を守ります。'
+        }
+      },
+      {
+        id: 'A2',
+        creatureId: 'hiragi',
+        badge: 'sea_mouth',
+        emoji: '✨🐟',
+        image: 'hiragi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かこう・うみ エリアに すむ、おなかが ひかる この いきものの なまえは なにかな？',
+          choices: ['ヒイラギ', 'マハゼ', 'トビハゼ', 'クサフグ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「ヒイラギ」！ ぎんいろの ひらべったい さかな だよ。\nのどの まわりに すむ「ひかる バクテリア」の ちからで おなかを ひからせるんだ。'
+        },
+        kanji: {
+          question: '河口（かこう）・海エリアにすむ、この生き物の名前は何でしょうか？',
+          choices: ['ヒイラギ', 'マハゼ', 'トビハゼ', 'クサフグ'],
+          correctIndex: 0,
+          explanation: '正解は「ヒイラギ」です！吉野川の河口でも多く確認されている銀色の魚です。食道のまわりに発光（はっこう）バクテリアを共生させる発光器を持ち、お腹を光らせて下からの影を消して身を守ります。'
+        }
+      },
+      {
+        id: 'A3',
+        creatureId: 'fugu',
+        badge: 'sea_mouth',
+        emoji: '🐡',
+        image: 'fugu.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かこう・うみ エリアに すむ、まるく ふくらむ この いきものの なまえは なにかな？',
+          choices: ['クサフグ', 'ヒイラギ', 'マハゼ', 'タイ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「クサフグ」！ てきに おそわれると みずや くうきを のみこんで まるく ふくらむよ。\nかわや おなかの なかに つよい どくが あるから ぜったいに さわらないでね。'
+        },
+        kanji: {
+          question: '河口（かこう）・海エリアにすむ、この生き物の名前は何でしょうか？',
+          choices: ['クサフグ', 'ヒイラギ', 'マハゼ', 'マダイ'],
+          correctIndex: 0,
+          explanation: '正解は「クサフグ」です！河口や砂浜近くで見られるフグの仲間で、敵におそわれると水や空気を飲みこんでふくらみます。皮や内臓に猛毒（テトロドトキシン）を持つため、絶対に素手でさわらないよう注意しましょう。'
+        }
+      },
+      {
+        id: 'A4',
+        creatureId: 'tobihaze',
+        badge: 'tidal_flat',
+        emoji: '🐸🐟',
+        image: 'tobihaze.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かこう・ひがた エリアで りくの うえを ピョンピョン はねる この いきものの なまえは なにかな？',
+          choices: ['トビハゼ', 'マハゼ', 'アマガエル', 'シオマネキ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「トビハゼ」！ むなビレで どろの うえを はいまわったり、おビレで ピョンピョン はねたり できる さかな だよ。\nいまは かずが へって いる たいせつな いきもの なんだ。'
+        },
+        kanji: {
+          question: '河口・干潟（ひがた）エリアにすむ、この生き物の名前は何でしょうか？',
+          choices: ['トビハゼ', 'マハゼ', 'アマガエル', 'シオマネキ'],
+          correctIndex: 0,
+          explanation: '正解は「トビハゼ」です！吉野川の泥干潟（どろひがた）にすむ魚で、胸ビレで這い、尾ビレでジャンプします。エラだけでなく皮膚呼吸（ひふこきゅう）も得意ですが、環境省レッドリストで準絶滅危惧に指定されています。'
+        }
+      },
+      {
+        id: 'A5',
+        creatureId: 'shiomaneki',
+        badge: 'tidal_flat',
+        emoji: '🦀',
+        image: 'shiomaneki.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かこう・ひがた エリアに すむ、かたほうの ハサミが おおきい この いきものの なまえは なにかな？',
+          choices: ['シオマネキ', 'アメリカザリガニ', 'サワガニ', 'ヤドカリ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「シオマネキ」！ よしのがわ かこうの ヨシが はえた どろの ひがたに すんで いるよ。\nオスは かたほうの ハサミだけ とても おおきいんだ。'
+        },
+        kanji: {
+          question: '河口・干潟（ひがた）エリアにすむ、この生き物の名前は何でしょうか？',
+          choices: ['シオマネキ', 'アメリカザリガニ', 'サワガニ', 'ヤドカリ'],
+          correctIndex: 0,
+          explanation: '正解は「シオマネキ」です！徳島県立博物館の記録にもあるように、吉野川河口のヨシが生えた泥干潟にすんでいます。オスの片側のハサミが非常に大きく、ハサミを上下にふる動きが「潮を招く」ように見えます。'
+        }
+      },
+      {
+        id: 'A6',
+        creatureId: 'kogera',
+        badge: 'forest',
+        emoji: '🐦',
+        image: 'kogera.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'もり・びざん エリアで きを コンコン たたく この とりの なまえは なにかな？',
+          choices: ['コゲラ', 'メジロ', 'ヤマガラ', 'スズメ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「コゲラ」！ びざんで 1ねんじゅう みられる、にほん で いちばん ちいさな キツツキ だよ。\nきを つついて なかの むしを たべ、もりの けんこうを まもって いるんだ。'
+        },
+        kanji: {
+          question: '森・眉山（びざん）エリアにすむ、この鳥の名前は何でしょうか？',
+          choices: ['コゲラ', 'メジロ', 'ヤマガラ', 'スズメ'],
+          correctIndex: 0,
+          explanation: '正解は「コゲラ」です！日本野鳥の会の記録でも眉山で通年観察できる、全長約15cm（スズメ大）の日本最小のキツツキです。木の害虫を食べて森の健康を保ち、古い巣穴は他の野鳥や小動物にも再利用されます。'
+        }
+      },
+      {
+        id: 'A7',
+        creatureId: 'yamagara',
+        badge: 'forest',
+        emoji: '🐦🌰',
+        image: 'yamagara.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'もり・びざん エリアで きの みを ちょきん する この とりの なまえは なにかな？',
+          choices: ['ヤマガラ', 'コゲラ', 'メジロ', 'カラス'],
+          correctIndex: 0,
+          explanation: 'せいかいは「ヤマガラ」！ びざんで 1ねんじゅう みられる、おなかが レンガいろの とり だよ。\nふゆに そなえて、きの われめに きの みを かくして ちょきん するんだ。'
+        },
+        kanji: {
+          question: '森・眉山（びざん）エリアにすむ、この鳥の名前は何でしょうか？',
+          choices: ['ヤマガラ', 'コゲラ', 'メジロ', 'ツバメ'],
+          correctIndex: 0,
+          explanation: '正解は「ヤマガラ」です！眉山で1年中見られる、お腹が鮮やかなレンガ色の小鳥です。エゴノキなどの木の実が大好物で、樹木の割れ目などに実を隠しておく「貯食（ちょしょく）」で冬を乗り切ります。'
+        }
+      },
+      {
+        id: 'A8',
+        creatureId: 'mejiro',
+        badge: 'forest',
+        emoji: '🐦🌸',
+        image: 'mejiro.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'もり・びざん エリアに いる、めの まわりが しろい この とりの なまえは なにかな？',
+          choices: ['メジロ', 'ヤマガラ', 'コゲラ', 'ハト'],
+          correctIndex: 0,
+          explanation: 'せいかいは「メジロ」！ びざんで 1ねんじゅう みられる とり で、めの まわりの まっしろな わっかが めじるし だよ。\nはなの ミツを すう ときに かふんを はこぶ おてつだいも して いるんだ。'
+        },
+        kanji: {
+          question: '森・眉山（びざん）エリアにすむ、この鳥の名前は何でしょうか？',
+          choices: ['メジロ', 'ヤマガラ', 'コゲラ', 'ウグイス'],
+          correctIndex: 0,
+          explanation: '正解は「メジロ」です！眉山で通年観察できる小鳥で、目のまわりの白い輪（アイリング）が特徴です。花のミツを吸う際にくちばしや顔に花粉がつき、他の花へ運ぶことで森の植物の受粉（じゅふん）を助けています。'
+        }
+      },
+      {
+        id: 'A9',
+        creatureId: 'kuwagata',
+        badge: 'forest',
+        emoji: '🪲',
+        image: 'kuwagata.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'もり・びざん エリアに すむ、かっこいい おおきな あごを もつ この むしの なまえは なにかな？',
+          choices: ['クワガタムシ', 'カブトムシ', 'テントウムシ', 'トンボ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「クワガタムシ」！ ようちゅうは キノコの なかまが やわらかく した くさった きを たべて そだつんだよ。\nたおれた きを もりの つちへ かえす たいせつな やくわりを して いるんだ。'
+        },
+        kanji: {
+          question: '森・眉山（びざん）エリアにすむ、この昆虫（こんちゅう）の名前は何でしょうか？',
+          choices: ['クワガタムシ', 'カブトムシ', 'カミキリムシ', 'コガネムシ'],
+          correctIndex: 0,
+          explanation: '正解は「クワガタムシ」です！成虫は樹液（じゅえき）を吸い、幼虫はキノコの仲間（腐朽菌）が分解した朽ち木を食べて育ちます。枯れ木を森の土へ還す「森の分解者」として豊かな森づくりを支えています。'
+        }
+      },
+      {
+        id: 'A10',
+        creatureId: 'tanuki',
+        badge: 'forest',
+        emoji: '🦝',
+        image: 'tanuki.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'もり・びざん エリアの さとやまに すむ、この どうぶつの なまえは なにかな？',
+          choices: ['タヌキ', 'キツネ', 'リス', 'イノシシ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「タヌキ」！ びざんの ような さとやまに すんで いるよ。\nきまった ばしょに フンを する「ためフンば」で、なかまと じょうほうこうかんを して いると かんがえられて いるんだ。'
+        },
+        kanji: {
+          question: '森・眉山（びざん）エリアなどの里山にすむ、この動物の名前は何でしょうか？',
+          choices: ['タヌキ', 'キツネ', 'アライグマ', 'アナグマ'],
+          correctIndex: 0,
+          explanation: '正解は「タヌキ」です！眉山のような里山にすむ哺乳類です。環境省の観察記録でも紹介されているように、決まった場所にフンをする「ためフン場」で仲間どうしがにおいの情報交換をしていると考えられています。'
+        }
+      },
+      {
+        id: 'A11',
+        creatureId: 'ayu',
+        badge: 'river',
+        emoji: '🐟🌿',
+        image: 'ayu.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわ（かわ）エリアに すむ、スイカや キュウリの ような さわやかな においが する さかなの なまえは なにかな？',
+          choices: ['アユ', 'マハゼ', 'クサフグ', 'ヒイラギ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「アユ」！ きれいな かわの いしに ついた コケを たべて そだつから、スイカや キュウリに にた いい においが するんだよ。'
+        },
+        kanji: {
+          question: '吉野川（川）エリアにすむ、スイカやキュウリのようなさわやかなにおいがする魚の名前は何でしょうか？',
+          choices: ['アユ', 'マハゼ', 'クサフグ', 'ヒイラギ'],
+          correctIndex: 0,
+          explanation: '正解は「アユ」です！水質のよい川の石についた良質なコケを食べて育つため、体からスイカやキュウリに似たさわやかな香りがし、「香魚（こうぎょ）」と呼ばれます。'
+        }
+      },
+      {
+        id: 'A12',
+        creatureId: 'mokuzugani',
+        badge: 'river',
+        emoji: '🦀🌿',
+        image: 'mokuzugani.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわ（かわ）エリアに すむ、ハサミに フサフサの けが はえて いる カニの なまえは なにかな？',
+          choices: ['モクズガニ', 'シオマネキ', 'ヤドカリ', 'ザリガニ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「モクズガニ」！ ハサミに フサフサの けが びっしり はえて いるのが めじるし だよ。\nふだんは かわで くらして、あきに うみへ たまごを うみに いくんだ。'
+        },
+        kanji: {
+          question: '吉野川（川）エリアにすむ、ハサミにフサフサの毛が生えているカニの名前は何でしょうか？',
+          choices: ['モクズガニ', 'シオマネキ', 'ヤドカリ', 'サワガニ'],
+          correctIndex: 0,
+          explanation: '正解は「モクズガニ」です！国土交通省の吉野川調査でも確認されているカニで、ハサミにフサフサの毛がびっしり生えています。ふだんは川でくらし、秋に産卵のため海へ下ります。'
+        }
+      },
+      {
+        id: 'A13',
+        creatureId: 'tenagaebi',
+        badge: 'river',
+        emoji: '🦐',
+        image: 'tenagaebi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわ（かわ）エリアに すむ、とっても ながい ハサミを もつ エビの なまえは なにかな？',
+          choices: ['テナガエビ', 'ザリガニ', 'シオマネキ', 'ヤゴ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「テナガエビ」！ なまえの とおり、2ばんめの あし（ハサミ）が とっても ながい エビ だよ。\nひるまは かわの いしの したや みずくさの かげに かくれて いるんだ。'
+        },
+        kanji: {
+          question: '吉野川（川）エリアにすむ、長いハサミをもつエビの名前は何でしょうか？',
+          choices: ['テナガエビ', 'アメリカザリガニ', 'クルマエビ', 'シオマネキ'],
+          correctIndex: 0,
+          explanation: '正解は「テナガエビ」です！国土交通省の吉野川調査でも確認されている夜行性のエビで、昼間は石の下や水草の茂みに隠れています。オスは体長より長いハサミを持つことがあります。'
+        }
+      },
+      {
+        id: 'A14',
+        creatureId: 'kawasemi',
+        badge: 'river',
+        emoji: '🐦💎',
+        image: 'kawasemi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわ（かわ）エリアで みられる、「そらとぶ ほうせき」と よばれる あおい とりの なまえは なにかな？',
+          choices: ['カワセミ', 'メジロ', 'コゲラ', 'ヤマガラ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「カワセミ」！ きれいな あおい はねから「そらとぶ ほうせき」と よばれる とり だよ。\nえだから かわへ とびこんで こざかなを つかまえる めいじん なんだ。'
+        },
+        kanji: {
+          question: '吉野川（川）エリアで見られる、「空飛ぶ宝石（ほうせき）」と呼ばれる青い鳥の名前は何でしょうか？',
+          choices: ['カワセミ', 'メジロ', 'コゲラ', 'ヤマガラ'],
+          correctIndex: 0,
+          explanation: '正解は「カワセミ」です！ヒスイのような美しい羽の色から「空飛ぶ宝石」と呼ばれます。水辺の小枝から川面めがけてダイブし、小魚をくちばしでつかまえて食べます。'
+        }
+      },
+      {
+        id: 'A15',
+        creatureId: 'asari',
+        badge: 'tidal_flat',
+        emoji: '🐚',
+        image: 'asari.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かこう・ひがた エリアの すなの なかに すむ この かいの なまえは なにかな？',
+          choices: ['アサリ', 'カタツムリ', 'タニシ', 'サザエ'],
+          correctIndex: 0,
+          explanation: 'せいかいは「アサリ」！ かこうや ひがたの すなの なかに すんで いる かい だよ。\nうみの みずを こして きれいに する たいせつな はたらきが あるんだ。'
+        },
+        kanji: {
+          question: '河口・干潟（ひがた）エリアの砂の中にすむ、この貝の名前は何でしょうか？',
+          choices: ['アサリ', 'カタツムリ', 'タニシ', 'サザエ'],
+          correctIndex: 0,
+          explanation: '正解は「アサリ」です！河口や干潟の砂の中にすむ二枚貝で、海水をろ過してプランクトンやにごりのもとを食べることで、海の水をきれいにする大切な働きを持っています。'
+        }
+      }
+    ];
+
+    /* ===========================================================
+       6. コースB：「生きものハカセ！ひみつクイズ」（全15問）
+       ※ creatureId が設定されている問題に正解すると、マップにも登録されます！
+       =========================================================== */
+    const COURSE_B_DATA = [
+      {
+        id: 'B1',
+        creatureId: 'hiragi',
+        badge: 'sea_mouth',
+        emoji: '✨🐟',
+        image: 'quiz_hiragi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわの かこうに いる さかな「ヒイラギ」の からだには、どんな ひみつが あるかな？',
+          choices: [
+            'おなかが ひかる',
+            'そらを とぶ',
+            'こおりを だす',
+            'あしが 4ほん ある'
+          ],
+          correctIndex: 0,
+          explanation: 'ヒイラギは のどの まわりに すむ「ひかる バクテリア」と きょうりょく して、おなかを ひからせるんだよ！\nしたから みた てきに かげが みつかり にくく する すごい わざ なんだ。'
+        },
+        kanji: {
+          question: '吉野川の河口（かこう）にいる魚「ヒイラギ」の体には、どんなひみつがあるでしょうか？',
+          choices: [
+            'お腹（おなか）が光る',
+            '羽を広げて空を飛ぶ',
+            '口から冷たい氷を出す',
+            '4本の足で川底を歩く'
+          ],
+          correctIndex: 0,
+          explanation: 'ヒイラギは食道のまわりに発光（はっこう）バクテリアを共生させる発光器を持っています。お腹側を光らせて上からの光となじませることで、下から見上げた敵に自分の影を見つかりにくくして身を守ります。'
+        }
+      },
+      {
+        id: 'B2',
+        creatureId: 'fugu',
+        badge: 'sea_mouth',
+        emoji: '🐡',
+        image: 'quiz_fugu.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわの かこうに いる「フグ」は、てきに おそわれた とき どうするかな？',
+          choices: [
+            'からだを ボールのように ふくらませる',
+            'すなの なかに 1ねん かくれる',
+            'しっぽを きって にげる',
+            'おおきな こえで なく'
+          ],
+          correctIndex: 0,
+          explanation: 'フグは みずや くうきを たくさん のみこんで、からだを ボールのように ふくらませるんだよ！\nかわや おなかの なかに つよい どくも あるから、ぜったいに さわらないでね。'
+        },
+        kanji: {
+          question: '吉野川の河口（かこう）にいる「フグ」が、敵におそわれたときにとる行動はどれでしょうか？',
+          choices: [
+            '体をボールのようにふくらませる',
+            '砂の中に1年間かくれて待つ',
+            '尾を切って敵の目をそらす',
+            '大きな鳴き声で敵をおどろかせる'
+          ],
+          correctIndex: 0,
+          explanation: 'フグは敵におそわれると、水や空気を飲みこんで体を大きくふくらませ、飲みこまれないように身を守ります。また厚生労働省が注意喚起しているように、クサフグなどは皮や内臓に猛毒（テトロドトキシン）を持つため絶対にさわってはいけません。'
+        }
+      },
+      {
+        id: 'B3',
+        creatureId: 'tobihaze',
+        badge: 'tidal_flat',
+        emoji: '🐸🐟',
+        image: 'quiz_tobihaze.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'ひがたに すむ さかな「トビハゼ」の すごい とくぎは なにかな？',
+          choices: [
+            'りくの うえを ピョンピョン はねて あるく',
+            'きの うえに すを つくる',
+            'うみの そこ 1000メートル まで もぐる',
+            'でんきを だして てきを しびれさせる'
+          ],
+          correctIndex: 0,
+          explanation: 'トビハゼは むなビレで どろの うえを はいまわり、おビレで ピョンピョン はねるんだよ！\nひふでも いきが できるから、ひがたの うえでも げんきに うごけるんだ。'
+        },
+        kanji: {
+          question: '干潟（ひがた）にすむ魚「トビハゼ」のすごい特技（とくぎ）はどれでしょうか？',
+          choices: [
+            '陸の上をピョンピョンはねて歩く',
+            '高い木の上に巣を作る',
+            '深海1000メートルまで潜る',
+            '電気を出して敵をしびれさせる'
+          ],
+          correctIndex: 0,
+          explanation: 'トビハゼは胸ビレで前半身を支えて泥の上を這い、尾ビレでピョンピョンはねます。エラ呼吸だけでなく皮膚呼吸（ひふこきゅう）も得意で水陸両用に活動できますが、生息数が減っており環境省レッドリストの準絶滅危惧に指定されています。'
+        }
+      },
+      {
+        id: 'B4',
+        creatureId: 'shiomaneki',
+        badge: 'tidal_flat',
+        emoji: '🦀',
+        image: 'quiz_shiomaneki.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'ひがたの カニ「シオマネキ」の オスには、どんな とくちょうが あるかな？',
+          choices: [
+            'かたほうの ハサミだけ すごく おおきい',
+            'あしが 100ぽん ある',
+            'こうらが とうめいで すけて いる',
+            'ハサミが 1つも ない'
+          ],
+          correctIndex: 0,
+          explanation: 'シオマネキの オスは、かたほうの ハサミだけ すごく おおきいんだよ！\nよしのがわ かこうの ヨシが はえた どろの ひがたで、ハサミを ふって ダンスを するんだ。'
+        },
+        kanji: {
+          question: '干潟（ひがた）のカニ「シオマネキ」のオスの特徴（とくちょう）はどれでしょうか？',
+          choices: [
+            '片方のハサミだけすごく大きい',
+            '足が100本以上はえている',
+            '甲羅（こうら）がガラスのように透明',
+            'ハサミが1つもついていない'
+          ],
+          correctIndex: 0,
+          explanation: '徳島県立博物館の資料でも紹介されている通り、吉野川河口のヨシが生える泥干潟にすむシオマネキは、オスの片側のハサミが非常に大きいのが特徴です。ハサミを上下にふる姿が「潮を招く」ように見えることから名付けられました。'
+        }
+      },
+      {
+        id: 'B5',
+        creatureId: 'kogera',
+        badge: 'forest',
+        emoji: '🐦🪵',
+        image: 'quiz_kogera.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'びざんに すむ ちいさな キツツキ「コゲラ」は、どうやって きの なかの むしを さがすかな？',
+          choices: [
+            'くちばしで きを コンコンと たたいて おとで さがす',
+            'きの はっぱを ぜんぶ たべて さがす',
+            'むしが でて くるまで ずっと まつ',
+            'あしで じめんを ほって さがす'
+          ],
+          correctIndex: 0,
+          explanation: 'コゲラは じょうぶな くちばしで きを つついて なかの むしを たべるんだよ！\nきに がいを あたえる むしを たべることで、もりの けんこうを まもって くれるんだ。'
+        },
+        kanji: {
+          question: '眉山（びざん）にすむ小さなキツツキ「コゲラ」の虫の探し方はどれでしょうか？',
+          choices: [
+            'くちばしで木をコンコンとたたいて音で探す',
+            '木の葉をすべて食べつくして探す',
+            '虫が自分から出てくるまでじっと待つ',
+            '羽で風を起こして木をゆらして探す'
+          ],
+          correctIndex: 0,
+          explanation: '日本野鳥の会の解説によると、コゲラは全長約15cmの日本最小のキツツキで、木をつついてカミキリムシの幼虫などの虫を食べます。木の害虫を食べることで森林の健康を保ち、古い巣穴は他の鳥や小動物にも再利用されます。'
+        }
+      },
+      {
+        id: 'B6',
+        creatureId: 'yamagara',
+        badge: 'forest',
+        emoji: '🐦🌰',
+        image: 'quiz_yamagara.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'びざんに いる とり「ヤマガラ」は、エサが すくなくなる ふゆに そなえて なにを するかな？',
+          choices: [
+            'きの みを かくして ちょきん する',
+            'ふゆの あいだ ずっと ねむって いる',
+            'さかなを つって たべる',
+            'まちの おみせに かいものに いく'
+          ],
+          correctIndex: 0,
+          explanation: 'ヤマガラは だいすきな きの みを、きの われめ などに かくして ちょきん しておくんだよ！\nそうやって エサの すくない ふゆを のりきるんだね。'
+        },
+        kanji: {
+          question: '眉山（びざん）にいる鳥「ヤマガラ」の冬のそなえとして正しいものはどれでしょうか？',
+          choices: [
+            '木の実をかくして貯金（ちょきん）する',
+            '冬の間ずっと穴の中で冬眠する',
+            '川で大きな魚を捕まえて食べる',
+            '暖かい南の島まで海をわたる'
+          ],
+          correctIndex: 0,
+          explanation: '日本野鳥の会の観察記録にもある通り、ヤマガラはエゴノキなどの木の実が大好物で、樹木の割れ目などに実を隠しておく「貯食（ちょしょく）」という習慣があります。エサの少ない冬をこの工夫で乗り切ります。'
+        }
+      },
+      {
+        id: 'B7',
+        creatureId: null,
+        badge: 'river_mouth',
+        emoji: '🌊🐠',
+        image: 'quiz_kakou.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわの かこう（かわと うみの さかいめ）に たくさんの さかなが すめる りゆうは なにかな？',
+          choices: [
+            'かわと うみの みずが まざって えいようが たっぷり だから',
+            'みずが おふろ みたいに あついから',
+            'いつも あめが ふらないから',
+            'さかなの おうちが たくさん うかんで いるから'
+          ],
+          correctIndex: 0,
+          explanation: 'よしのがわの かわの みずと うみの みずが まざる ばしょには、やまや かわから はこばれた えいようが あつまるんだよ！\nだから たくさんの さかなや カニが くらして いるんだね。'
+        },
+        kanji: {
+          question: '吉野川の河口（かこう）にたくさんの種類の魚がすめる一番の理由はどれでしょうか？',
+          choices: [
+            '川と海の水が混ざって栄養（えいよう）がたっぷりだから',
+            '温泉がわいていて水がいつも温かいから',
+            '1年中まったく雨が降らないから',
+            '波がまったく立たず水が動かないから'
+          ],
+          correctIndex: 0,
+          explanation: '吉野川の河川水と紀伊水道からの新鮮な海水が混ざり合う場所は「汽水域（きすいいき）」と呼ばれます。山や川から運ばれた栄養が集まりプランクトンが豊富になるため、マハゼやヒイラギなど多くの生き物がすんでいます。'
+        }
+      },
+      {
+        id: 'B8',
+        creatureId: null,
+        badge: 'connection',
+        emoji: '🌳💧🐟',
+        image: 'quiz_tsunagari.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわの さかなを まもる ために、びざん などの「もり」が たいせつな りゆうは なにかな？',
+          choices: [
+            'もりの おちばの えいようが あめと いっしょに かわへ ながれ、さかなの えさに なるから',
+            'さかなが よるに もりへ ねに くるから',
+            'もりの きが かわの かぜを ぜんぶ とめるから',
+            'もりが あると かわの みずが あまく なるから'
+          ],
+          correctIndex: 0,
+          explanation: 'もりの おちばや ふかふかの つちが あめの みずを ためて、えいようと いっしょに かわや うみへ はこんで くれるんだよ！\nもりと かわと うみは ひとつに つながって いるんだね。'
+        },
+        kanji: {
+          question: '吉野川の魚を守るために、眉山などの「森」が大切なのはなぜでしょうか？',
+          choices: [
+            '森の落ち葉の栄養が雨と一緒に川へ流れ、魚のえさになるから',
+            '魚が夜になると森の木の上で眠るから',
+            '森の木が川に太陽の光が当たらないようにしているから',
+            '森の土が川の水をすべて吸い取ってしまうから'
+          ],
+          correctIndex: 0,
+          explanation: '林野庁の森林環境教育資料でも示されている通り、森の落ち葉や腐葉土（ふようど）が雨水をたくわえ、栄養分を含んだ水が川から海へ流れることでプランクトンや魚が育ちます。昔からこうした森は「魚つき林」とも呼ばれ大切にされてきました。'
+        }
+      },
+      {
+        id: 'B9',
+        creatureId: null,
+        badge: 'environment',
+        emoji: '🧴🌊🐢',
+        image: 'quiz_gomi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'かわに すてられた プラスチックゴミは、そのあと どうなって しまうかな？',
+          choices: [
+            'うみへ ながれだし、さかなや とりが まちがえて たべて しまう',
+            '1にちで きれいに とけて きえて しまう',
+            'おちばと おなじで さかなの えさに なる',
+            'かぜで そらに とんで ほしに なる'
+          ],
+          correctIndex: 0,
+          explanation: 'プラスチックは しぜんには きえないんだよ。うみへ ながれると、さかなや とりが まちがえて たべたり、からだに からまったり して きずついて しまうんだ。\nゴミは かならず もちかえろうね！'
+        },
+        kanji: {
+          question: '川にすてられたプラスチックゴミは、その後どうなってしまうでしょうか？',
+          choices: [
+            '海へ流れ出し、魚や鳥がまちがえて食べてしまう',
+            '雨にぬれると1日で自然に溶けて消える',
+            '落ち葉と同じように魚の栄養たっぷりのエサになる',
+            '太陽の光を浴びるときれいな砂に変わる'
+          ],
+          correctIndex: 0,
+          explanation: '環境省の資料によると、川から海へ流れ出たプラスチックごみは細かく砕けて「マイクロプラスチック」になり、世界各地で魚や海鳥がまちがえて食べる（誤食）ことや体に絡まる被害が報告されています。'
+        }
+      },
+      {
+        id: 'B10',
+        creatureId: null,
+        badge: 'environment',
+        emoji: '🐢⚠️',
+        image: 'quiz_gairai.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'がいこくの さかなや カメを かわに はなして は いけない りゆうは なにかな？',
+          choices: [
+            'もともと とくしまに すんでいた いきものを たべて しまい、かずが へるから',
+            'かわの なかが せまく なって およげない から',
+            'さかなどうしで ことばが つうじない から',
+            'よしのがわの みずが つめたすぎる から'
+          ],
+          correctIndex: 0,
+          explanation: 'がいこくから きた いきもの（がいらいしゅ）を はなすと、もともと すんでいた いきものが へって しまうんだよ。\n「いれない・すてない・ひろげない」を まもって、ペットは さいごまで だいじに かおうね。'
+        },
+        kanji: {
+          question: '外国の魚やカメを吉野川に放してはいけない理由は何でしょうか？',
+          choices: [
+            'もともと徳島にすんでいた生き物を食べてしまい数がへるから',
+            '川の中が狭くなって泳げなくなるから',
+            '魚どうしで言葉が通じずけんかになるから',
+            '川の水の色が変わってしまうから'
+          ],
+          correctIndex: 0,
+          explanation: '外国などから持ちこまれた生き物（外来種）を野外に放すと、もともといた在来種（ざいらいしゅ）を食べたりすみかを奪ったりして生態系がくずれます。環境省は「入れない・捨てない・拡げない」の外来種被害予防3原則を呼びかけています。'
+        }
+      },
+      {
+        id: 'B11',
+        creatureId: 'ayu',
+        badge: 'river',
+        emoji: '🐟🌿',
+        image: 'quiz_ayu.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'アユが「こうぎょ（かおりの さかな）」と よばれ、からだから スイカや キュウリの ような においが する りゆうは なにかな？',
+          choices: [
+            'きれいな かわの いしに ついた コケを たべて そだつから',
+            'かわべの はたけで スイカを たべるから',
+            'からだに いい においの せっけんを ぬって いるから',
+            'はなの ミツばかり すって いるから'
+          ],
+          correctIndex: 0,
+          explanation: 'アユは きれいな かわの いしに はえる コケを たべて そだつんだよ！\nだから、スイカや キュウリに にた さわやかな かおりが するんだね。'
+        },
+        kanji: {
+          question: 'アユが「香魚（こうぎょ）」と呼ばれ、体からスイカやキュウリのようなにおいがする理由は何でしょうか？',
+          choices: [
+            'きれいな川の石についたコケを食べて育つから',
+            '川辺の畑から落ちてきたスイカを食べるから',
+            '花のミツを吸って体に香りをためているから',
+            '敵をおどろかせるために香りを作っているから'
+          ],
+          correctIndex: 0,
+          explanation: '日本水産資源保護協会などの資料でも紹介されている通り、アユは水質のよい川の石についた良質なコケ（藻類）を食べて育ちます。そのため体からスイカやキュウリに似たさわやかな香りがし、「香魚（こうぎょ）」と呼ばれます。'
+        }
+      },
+      {
+        id: 'B12',
+        creatureId: 'mokuzugani',
+        badge: 'river',
+        emoji: '🦀🌊',
+        image: 'quiz_mokuzugani.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'ふだんは よしのがわ などの かわで くらす モクズガニが、あきに なると かわを くだって うみへ むかう りゆうは なにかな？',
+          choices: [
+            'たまごを うむため',
+            'うみの かいすいよくを たのしむため',
+            'かわの みずが つめたすぎて こおるため',
+            'うみで おおきな クジラと あそぶため'
+          ],
+          correctIndex: 0,
+          explanation: 'モクズガニは ふだん かわで くらして いるけれど、あきに なると たまごを うむために かわを くだって うみへ むかうんだよ！\nかわと うみが つながって いることが たいせつ だね。'
+        },
+        kanji: {
+          question: 'ふだんは吉野川などの川でくらすモクズガニが、秋になると川を下って海へ向かう理由は何でしょうか？',
+          choices: [
+            '卵（たまご）をうむため',
+            '冬のあいだ暖かい海で冬眠するため',
+            '海の大きな魚からにげるため',
+            '川にエサがまったくなくなるため'
+          ],
+          correctIndex: 0,
+          explanation: 'モクズガニはふだん吉野川などの川でくらしていますが、秋になると産卵（さんらん）のために川を下って海へ向かう「降海（こうかい）」を行います。川と海を自由に行き来できる環境が命をつなぐために欠かせません。'
+        }
+      },
+      {
+        id: 'B13',
+        creatureId: 'tenagaebi',
+        badge: 'river',
+        emoji: '🦐',
+        image: 'quiz_tenagaebi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'よしのがわに すむ テナガエビの ながい ハサミに ついて、ただしい ものは どれかな？',
+          choices: [
+            'オスの ハサミが じぶんの からだよりも ながく なる',
+            'ハサミは ぜんぶで 10ぽん ある',
+            'ハサミで そらを とぶ ことが できる',
+            'あかちゃんの ときだけ ハサミが ながい'
+          ],
+          correctIndex: 0,
+          explanation: 'テナガエビの ながい ハサミは 2ばんめの あしが のびた もの だよ！\nオスは じぶんの からだよりも ながい ハサミを もつ ことが あるんだ。'
+        },
+        kanji: {
+          question: '吉野川にすむテナガエビの長いハサミについて、正しいものはどれでしょうか？',
+          choices: [
+            'オスのハサミが自分の体よりも長くなる',
+            'メスの方がオスより3倍も長いハサミを持つ',
+            'ハサミが全部で10本も生えている',
+            '子どものときだけ長く、大人になると短くなる'
+          ],
+          correctIndex: 0,
+          explanation: 'テナガエビの長い2本のハサミは2番目の脚が変化したもので、オスは自分の体長よりも長いハサミを持つことがあります。夜行性で、昼間は石の下や水草の茂みに隠れています。'
+        }
+      },
+      {
+        id: 'B14',
+        creatureId: 'kawasemi',
+        badge: 'river',
+        emoji: '🐦💎',
+        image: 'quiz_kawasemi.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: '「そらとぶ ほうせき」カワセミが、かわで さかなを つかまえる ほうほうは どれかな？',
+          choices: [
+            'えだから みずの なかに いきおいよく とびこんで くちばしで つかまえる',
+            'かわの なかを 1じかん およいで おいかける',
+            'くもの すの ような あみを つくって つかまえる',
+            'おおきな こえで さかなを よびだして つかまえる'
+          ],
+          correctIndex: 0,
+          explanation: 'カワセミは かわべの こえだに とまって さかなを ねらい、みずの なかに いきおいよく とびこんで くちばしで つかまえるんだよ！\nとっても かっこいい かりの めいじん だね。'
+        },
+        kanji: {
+          question: '「空飛ぶ宝石」カワセミが、川で魚をつかまえる方法はどれでしょうか？',
+          choices: [
+            '枝から水の中に勢いよく飛びこんでくちばしでつかまえる',
+            '水底を歩きながら足で魚をおさえてつかまえる',
+            '川岸にわなを仕かけて魚が入るのを待つ',
+            '羽で水をかき回して魚を陸に打ち上げる'
+          ],
+          correctIndex: 0,
+          explanation: '国土交通省の河川生き物紹介にもある通り、カワセミは水辺の小枝に止まって川面を見つめ、小魚を見つけると勢いよく水中へダイブして長いくちばしで捕らえます。'
+        }
+      },
+      {
+        id: 'B15',
+        creatureId: 'asari',
+        badge: 'tidal_flat',
+        emoji: '🐚💧',
+        image: 'quiz_asari.png', // ★ここに用意した画像ファイルを入れる
+        hiragana: {
+          question: 'アサリが かこうや うみに とって「てんねんの じょうすいき（みずを きれいに する きかい）」と よばれる りゆうは なにかな？',
+          choices: [
+            'よごれた みずを すいこんで プランクトンなどを たべ、きれいな みずを はきだすから',
+            'からだの なかから あわあわの せっけんを だすから',
+            'うみの プラスチックゴミを ぜんぶ たべて くれるから',
+            'あめの みずを ためて うみに ながして いるから'
+          ],
+          correctIndex: 0,
+          explanation: 'アサリは うみの みずを すいこんで、プランクトンや にごりの もとを たべ、きれいな みずを はきだして くれるんだよ！\nうみの みずを きれいに する だいじな いきもの だね。'
+        },
+        kanji: {
+          question: 'アサリが河口（かこう）や海にとって「天然の浄水器（じょうすいき）」と呼ばれるほど大切な働きをしている理由は何でしょうか？',
+          choices: [
+            'よごれた水をすいこんでプランクトンなどを食べ、きれいな水をはき出すから',
+            '貝がらから水を消毒する薬を出しているから',
+            '海のプラスチックゴミをすべて食べて分解するから',
+            '砂の下からきれいな温泉の水をわき出させているから'
+          ],
+          correctIndex: 0,
+          explanation: '水産庁の「漁業活動による環境保全」でも紹介されている通り、アサリやカキなどの二枚貝は海水をろ過してプランクトンや有機物の粒を食べることで、海水を浄化（じょうか）する大切な働きをしています。'
+        }
+      }
+    ];
+
+    /* ===========================================================
+       7. localStorage ＆ IndexedDB 連携（図鑑記録・写真・出典クレジット管理）
+       =========================================================== */
+    const STORAGE_KEY = 'tokushima_quiz_collected_v1';
+    const CERT_SHOWN_KEY = 'tokushima_quiz_cert_shown_v1';
+    const CREDIT_STORAGE_KEY = 'tokushima_quiz_credits_v1';
+    const VISUAL_MODE_KEY = 'tokushima_quiz_visual_mode_v1';
+    const PHOTO_DB_NAME = 'TokushimaQuizPhotosDB';
+    const PHOTO_STORE_NAME = 'photos';
+    const customPhotoUrlMap = {};
+    let fileCreditsMap = {};
+    let localCreditsMap = {};
+
+    const PHOTO_SLOTS = [
+      { file: 'haze.png', label: 'マハゼ（川・河口）', emoji: '🐟' },
+      { file: 'ayu.png', label: 'アユ（吉野川・川）', emoji: '🐟🌿' },
+      { file: 'mokuzugani.png', label: 'モクズガニ（吉野川・川）', emoji: '🦀🌿' },
+      { file: 'tenagaebi.png', label: 'テナガエビ（吉野川・川）', emoji: '🦐' },
+      { file: 'kawasemi.png', label: 'カワセミ（吉野川・川）', emoji: '🐦💎' },
+      { file: 'hiragi.png', label: 'ヒイラギ（河口・海）', emoji: '✨🐟' },
+      { file: 'fugu.png', label: 'クサフグ（河口・海）', emoji: '🐡' },
+      { file: 'tobihaze.png', label: 'トビハゼ（河口・干潟）', emoji: '🐸🐟' },
+      { file: 'shiomaneki.png', label: 'シオマネキ（河口・干潟）', emoji: '🦀' },
+      { file: 'asari.png', label: 'アサリ（河口・干潟）', emoji: '🐚' },
+      { file: 'kogera.png', label: 'コゲラ（森・眉山）', emoji: '🐦' },
+      { file: 'yamagara.png', label: 'ヤマガラ（森・眉山）', emoji: '🐦🌰' },
+      { file: 'mejiro.png', label: 'メジロ（森・眉山）', emoji: '🐦🌸' },
+      { file: 'kuwagata.png', label: 'クワガタムシ（森・眉山）', emoji: '🪲' },
+      { file: 'tanuki.png', label: 'タヌキ（森・眉山）', emoji: '🦝' },
+      { file: 'quiz_kakou.png', label: '吉野川の河口（コースB）', emoji: '🌊🐠' },
+      { file: 'quiz_tsunagari.png', label: '森と川のつながり（コースB）', emoji: '🌳💧🐟' },
+      { file: 'quiz_gomi.png', label: 'プラスチックゴミ問題（コースB）', emoji: '🧴🌊🐢' },
+      { file: 'quiz_gairai.png', label: '外来種問題（コースB）', emoji: '🐢⚠️' }
+    ];
+
+    const COURSE_B_FALLBACK_MAP = {
+      'quiz_hiragi.png': 'hiragi.png',
+      'quiz_fugu.png': 'fugu.png',
+      'quiz_tobihaze.png': 'tobihaze.png',
+      'quiz_shiomaneki.png': 'shiomaneki.png',
+      'quiz_kogera.png': 'kogera.png',
+      'quiz_yamagara.png': 'yamagara.png',
+      'quiz_ayu.png': 'ayu.png',
+      'quiz_mokuzugani.png': 'mokuzugani.png',
+      'quiz_tenagaebi.png': 'tenagaebi.png',
+      'quiz_kawasemi.png': 'kawasemi.png',
+      'quiz_asari.png': 'asari.png'
+    };
+
+    /** Wikiクレジット文の自動解析 */
+    function parseRawCreditString(rawText) {
+      let text = String(rawText || '').trim();
+      if (!text) return { author: '', source: '', url: '' };
+
+      let url = '';
+      const urlMatch = text.match(/https?:\/\/[^\s,，、)）\]」』]+/i);
+      if (urlMatch) {
+        url = urlMatch[0].replace(/による$/, '');
+        text = text.replace(urlMatch[0], '');
+      }
+      text = text.replace(/による\s*$/g, '').replace(/[,，、\s]+$/g, '').trim();
+
+      let author = '';
+      let source = '';
+      const dashIdx = text.search(/\s+[-–—]\s+/);
+      if (dashIdx !== -1) {
+        author = text.slice(0, dashIdx).trim();
+        source = text.slice(dashIdx).replace(/^\s*[-–—]\s*/, '').trim();
+      } else {
+        const commaIdx = text.search(/[,，]/);
+        if (commaIdx !== -1) {
+          author = text.slice(0, commaIdx).trim();
+          source = text.slice(commaIdx + 1).trim();
+        } else {
+          author = text;
+        }
+      }
+      return { author, source, url };
+    }
+
+    /** source.txt / source.js テキストの解析 */
+    function parseSourceText(rawText) {
+      const result = {};
+      const cleaned = String(rawText || '').replace(/^\uFEFF/, '');
+      const lines = cleaned.split(/\r?\n/);
+
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) return;
+
+        let fileName = '';
+        let rest = '';
+        if (trimmed.includes('|')) {
+          const idx = trimmed.indexOf('|');
+          fileName = trimmed.slice(0, idx).trim();
+          rest = trimmed.slice(idx + 1).trim();
+        } else {
+          const m = trimmed.match(/^([^\s:：]+)\s*[:：]\s*(.+)$/) || trimmed.match(/^([^\s]+)\s+(.+)$/);
+          if (m) {
+            fileName = m[1].trim();
+            rest = m[2].trim();
+          }
+        }
+        if (!fileName || !rest) return;
+
+        if (rest.includes('|')) {
+          const parts = rest.split('|').map(s => s.trim());
+          result[fileName] = {
+            author: parts[0] || '',
+            source: parts[1] || '',
+            url: (parts[2] || '').replace(/による$/, '')
+          };
+        } else {
+          result[fileName] = parseRawCreditString(rest);
+        }
+      });
+      return result;
+    }
+
+    /** 同梱データ・source.js・source.txt から出典を読み込み */
+    async function loadSourceTxtFile() {
+      const merged = {};
+      const applyParsed = (parsed) => {
+        Object.keys(parsed).forEach(k => {
+          const base = normalizePhotoKey(k);
+          const slot = PHOTO_SLOTS.find(s => normalizePhotoKey(s.file) === base);
+          merged[slot ? slot.file : k] = parsed[k];
+        });
+      };
+
+      const embeddedEl = document.getElementById('embeddedSourceTxt');
+      if (embeddedEl && embeddedEl.textContent) {
+        applyParsed(parseSourceText(embeddedEl.textContent));
+      }
+      if (typeof window.PHOTO_SOURCES === 'string') {
+        applyParsed(parseSourceText(window.PHOTO_SOURCES));
+      }
+      try {
+        const res = await fetch('source.txt', { cache: 'no-store' });
+        if (res.ok) {
+          const txt = await res.text();
+          applyParsed(parseSourceText(txt));
+        }
+      } catch (e) {}
+
+      fileCreditsMap = merged;
+    }
+
+    /** 画像候補を順に試して読み込み、成功・失敗コールバックを呼ぶ（レースコンディション防止） */
+    function loadPhotoWithFallback(imgEl, fileName, onSuccess, onFail) {
+      const candidates = getPhotoCandidates(fileName);
+      const token = String((Number(imgEl.dataset.loadToken) || 0) + 1);
+      imgEl.dataset.loadToken = token;
+      let idx = 0;
+
+      const tryNext = () => {
+        if (imgEl.dataset.loadToken !== token) return;
+        if (idx >= candidates.length) {
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          if (onFail) onFail();
+          return;
+        }
+        const src = candidates[idx++];
+        imgEl.onload = () => {
+          if (imgEl.dataset.loadToken !== token) return;
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          if (onSuccess) onSuccess(src);
+        };
+        imgEl.onerror = () => {
+          if (imgEl.dataset.loadToken !== token) return;
+          tryNext();
+        };
+        imgEl.src = src;
+      };
+
+      tryNext();
+    }
+
+    /* ===========================================================
+       7.5. イラストモード用：やさしい絵本風オリジナルSVGイラスト（全19種）
+       ※ リアルな写真が苦手な小学生でも安心して楽しく学べるデフォルメイラスト
+       =========================================================== */
+    function getIllustrationSvg(fileName) {
+      const base = normalizePhotoKey(fileName).replace(/^quiz_/, '');
+      // コースB専用テーマ判定
+      const key = ['kakou', 'tsunagari', 'gomi', 'gairai'].includes(base) ? base : base;
+
+      const wrap = (bgTop, bgBottom, inner) => `
+        <svg viewBox="0 0 320 200" class="w-full h-auto block rounded-xl" role="img" aria-label="いきものイラスト">
+          <defs>
+            <linearGradient id="bg_${key}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${bgTop}" />
+              <stop offset="100%" stop-color="${bgBottom}" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="320" height="200" rx="16" fill="url(#bg_${key})" />
+          ${inner}
+        </svg>`;
+
+      switch (key) {
+        case 'haze': // マハゼ
+          return wrap('#e0f2fe', '#bae6fd', `
+            <path d="M0 160 Q80 148 160 160 T320 156 L320 200 L0 200 Z" fill="#fde68a"/>
+            <circle cx="52" cy="178" r="4" fill="#d97706" opacity="0.4"/><circle cx="250" cy="182" r="5" fill="#d97706" opacity="0.35"/>
+            <g transform="translate(15,8)">
+              <path d="M210 108 L255 82 Q265 108 255 134 Z" fill="#b45309"/>
+              <path d="M120 75 Q150 48 188 78" fill="#d97706"/>
+              <ellipse cx="145" cy="108" rx="74" ry="30" fill="#d97706"/>
+              <ellipse cx="142" cy="118" rx="60" ry="16" fill="#fef3c7"/>
+              <ellipse cx="135" cy="100" rx="10" ry="6" fill="#92400e" opacity="0.45"/>
+              <ellipse cx="165" cy="102" rx="11" ry="6" fill="#92400e" opacity="0.45"/>
+              <ellipse cx="192" cy="104" rx="9" ry="5" fill="#92400e" opacity="0.45"/>
+              <circle cx="96" cy="96" r="10" fill="#ffffff"/><circle cx="94" cy="96" r="5.5" fill="#1e293b"/><circle cx="92" cy="94" r="2" fill="#ffffff"/>
+              <path d="M74 114 Q84 120 94 115" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M126 122 Q136 142 152 126" fill="#f59e0b"/>
+            </g>
+            <circle cx="66" cy="64" r="5" fill="#ffffff" opacity="0.8"/><circle cx="78" cy="48" r="3.5" fill="#ffffff" opacity="0.7"/>
+          `);
+
+        case 'ayu': // アユ
+          return wrap('#e0f2fe', '#7dd3fc', `
+            <path d="M0 155 Q80 140 160 155 T320 150 L320 200 L0 200 Z" fill="#38bdf8" opacity="0.4"/>
+            <ellipse cx="75" cy="182" rx="34" ry="14" fill="#64748b"/><ellipse cx="180" cy="188" rx="45" ry="16" fill="#475569"/>
+            <ellipse cx="180" cy="178" rx="36" ry="7" fill="#4ade80" opacity="0.8"/>
+            <g transform="translate(8,0)">
+              <path d="M225 96 L272 70 L262 96 L272 122 Z" fill="#0ea5e9"/>
+              <path d="M135 68 Q155 44 176 70" fill="#38bdf8"/>
+              <ellipse cx="152" cy="96" rx="82" ry="24" fill="#10b981"/>
+              <ellipse cx="152" cy="105" rx="76" ry="15" fill="#f8fafc"/>
+              <ellipse cx="115" cy="95" rx="8" ry="10" fill="#fde047"/>
+              <circle cx="90" cy="90" r="8" fill="#ffffff"/><circle cx="88" cy="90" r="4.5" fill="#0f172a"/><circle cx="86" cy="88" r="1.8" fill="#ffffff"/>
+              <path d="M72 98 Q80 104 88 100" stroke="#065f46" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <text x="230" y="48" font-size="24">🍉</text><text x="260" y="54" font-size="16">✨</text>
+          `);
+
+        case 'mokuzugani': // モクズガニ
+          return wrap('#ecfdf5', '#bae6fd', `
+            <path d="M0 155 Q160 142 320 155 L320 200 L0 200 Z" fill="#7dd3fc" opacity="0.5"/>
+            <g transform="translate(0,10)">
+              <path d="M110 120 L65 148 M115 130 L78 162 M210 120 L255 148 M205 130 L242 162" stroke="#4d7c0f" stroke-width="7" stroke-linecap="round"/>
+              <path d="M115 100 Q80 78 86 58" stroke="#4d7c0f" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <path d="M205 100 Q240 78 234 58" stroke="#4d7c0f" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <!-- フサフサの毛がついたハサミ -->
+              <circle cx="86" cy="58" r="22" fill="#78350f"/><circle cx="76" cy="52" r="10" fill="#92400e"/><circle cx="96" cy="50" r="10" fill="#92400e"/>
+              <circle cx="234" cy="58" r="22" fill="#78350f"/><circle cx="224" cy="50" r="10" fill="#92400e"/><circle cx="244" cy="52" r="10" fill="#92400e"/>
+              <ellipse cx="160" cy="112" rx="52" ry="38" fill="#65a30d"/>
+              <ellipse cx="160" cy="116" rx="40" ry="26" fill="#84cc16"/>
+              <circle cx="140" cy="86" r="8" fill="#ffffff"/><circle cx="140" cy="86" r="4.5" fill="#1e293b"/>
+              <circle cx="180" cy="86" r="8" fill="#ffffff"/><circle cx="180" cy="86" r="4.5" fill="#1e293b"/>
+              <path d="M148 112 Q160 122 172 112" stroke="#365314" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+          `);
+
+        case 'tenagaebi': // テナガエビ
+          return wrap('#e0f2fe', '#a5f3fc', `
+            <path d="M0 162 Q160 150 320 162 L320 200 L0 200 Z" fill="#cbd5e1" opacity="0.6"/>
+            <g transform="translate(10,8)">
+              <!-- 長いハサミ -->
+              <path d="M135 110 L42 74 L24 64 M42 74 L26 84" stroke="#0284c7" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M135 118 L48 138 L30 130 M48 138 L32 150" stroke="#0284c7" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- ヒゲ -->
+              <path d="M132 95 Q95 45 55 40" stroke="#38bdf8" stroke-width="2" fill="none"/>
+              <!-- 体 -->
+              <ellipse cx="172" cy="108" rx="44" ry="22" fill="#38bdf8"/>
+              <ellipse cx="222" cy="114" rx="22" ry="16" fill="#0ea5e9"/>
+              <path d="M240 114 L274 96 L268 114 L274 132 Z" fill="#0284c7"/>
+              <path d="M168 92 L168 124 M192 94 L192 122" stroke="#bae6fd" stroke-width="3"/>
+              <circle cx="144" cy="98" r="7" fill="#ffffff"/><circle cx="142" cy="98" r="4" fill="#0f172a"/>
+              <path d="M134 114 Q142 120 150 116" stroke="#0369a1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+          `);
+
+        case 'kawasemi': // カワセミ
+          return wrap('#e0f2fe', '#dcfce7', `
+            <path d="M20 150 Q140 138 240 148" stroke="#92400e" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <g transform="translate(10,0)">
+              <!-- 尾 -->
+              <path d="M175 128 L215 152 L200 158 L168 136 Z" fill="#0284c7"/>
+              <!-- 体（お腹オレンジ） -->
+              <ellipse cx="152" cy="112" rx="34" ry="30" fill="#fb923c"/>
+              <!-- 背と羽（コバルトブルー） -->
+              <path d="M128 84 Q175 72 195 124 Q165 130 145 112 Z" fill="#0ea5e9"/>
+              <path d="M148 92 Q178 88 188 118" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <!-- 頭 -->
+              <circle cx="132" cy="76" r="24" fill="#0284c7"/>
+              <ellipse cx="142" cy="84" rx="10" ry="7" fill="#ffffff"/>
+              <!-- 長いくちばし -->
+              <path d="M110 74 L58 84 L112 86 Z" fill="#1e293b"/>
+              <circle cx="126" cy="72" r="5.5" fill="#ffffff"/><circle cx="125" cy="72" r="3" fill="#0f172a"/>
+              <!-- 足 -->
+              <path d="M146 138 L142 148 M158 138 L156 148" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <text x="235" y="65" font-size="22">✨</text>
+          `);
+
+        case 'hiragi': // ヒイラギ
+          return wrap('#0c4a6e', '#0369a1', `
+            <circle cx="52" cy="48" r="4" fill="#7dd3fc" opacity="0.6"/><circle cx="268" cy="54" r="5" fill="#7dd3fc" opacity="0.5"/>
+            <!-- お腹の発光オーラ -->
+            <ellipse cx="160" cy="134" rx="68" ry="26" fill="#fef08a" opacity="0.55"/>
+            <ellipse cx="160" cy="130" rx="48" ry="15" fill="#fef9c3" opacity="0.85"/>
+            <g transform="translate(6,0)">
+              <path d="M222 100 L264 74 L254 100 L264 126 Z" fill="#cbd5e1"/>
+              <ellipse cx="155" cy="100" rx="72" ry="40" fill="#e2e8f0"/>
+              <path d="M90 92 Q155 62 220 92 Q155 110 90 92 Z" fill="#94a3b8" opacity="0.55"/>
+              <ellipse cx="155" cy="122" rx="46" ry="12" fill="#fde047"/>
+              <circle cx="110" cy="92" r="9" fill="#ffffff"/><circle cx="108" cy="92" r="5" fill="#0f172a"/>
+              <path d="M84 104 Q94 110 104 104" stroke="#475569" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <text x="148" y="172" font-size="18">✨✨✨</text>
+          `);
+
+        case 'fugu': // クサフグ
+          return wrap('#e0f2fe', '#7dd3fc', `
+            <circle cx="55" cy="52" r="6" fill="#ffffff" opacity="0.7"/><circle cx="265" cy="60" r="5" fill="#ffffff" opacity="0.7"/>
+            <g transform="translate(0,4)">
+              <path d="M214 100 L252 80 L246 100 L252 120 Z" fill="#65a30d"/>
+              <!-- ぷっくり丸い体 -->
+              <circle cx="155" cy="102" r="62" fill="#84cc16"/>
+              <path d="M95 112 Q155 168 215 112 Q210 162 155 164 Q100 162 95 112 Z" fill="#fefce8"/>
+              <!-- 水玉模様 -->
+              <circle cx="150" cy="64" r="6" fill="#fef9c3" opacity="0.85"/>
+              <circle cx="176" cy="72" r="7" fill="#fef9c3" opacity="0.85"/>
+              <circle cx="192" cy="92" r="5.5" fill="#fef9c3" opacity="0.85"/>
+              <circle cx="132" cy="76" r="5" fill="#fef9c3" opacity="0.85"/>
+              <!-- 顔 -->
+              <circle cx="118" cy="94" r="10" fill="#ffffff"/><circle cx="115" cy="94" r="5.5" fill="#1e293b"/><circle cx="113" cy="92" r="2" fill="#ffffff"/>
+              <circle cx="100" cy="112" r="6" fill="#fda4af" opacity="0.65"/>
+              <ellipse cx="98" cy="104" rx="5" ry="4" fill="#ea580c"/>
+              <ellipse cx="164" cy="110" rx="14" ry="8" fill="#a3e635" transform="rotate(-15 164 110)"/>
+            </g>
+          `);
+
+        case 'tobihaze': // トビハゼ
+          return wrap('#e0f2fe', '#fef3c7', `
+            <path d="M0 140 Q160 128 320 140 L320 200 L0 200 Z" fill="#d6d3d1"/>
+            <path d="M0 164 Q160 154 320 164 L320 200 L0 200 Z" fill="#a8a29e" opacity="0.55"/>
+            <g transform="translate(8,4)">
+              <path d="M210 112 L252 94 L248 124 Z" fill="#78716c"/>
+              <path d="M126 88 Q144 58 164 88" fill="#57534e"/>
+              <ellipse cx="152" cy="116" rx="68" ry="26" fill="#78716c"/>
+              <ellipse cx="148" cy="126" rx="54" ry="14" fill="#e7e5e4"/>
+              <!-- 頭に飛び出た可愛い目 -->
+              <circle cx="104" cy="84" r="12" fill="#78716c"/>
+              <circle cx="104" cy="83" r="9" fill="#ffffff"/><circle cx="102" cy="83" r="5" fill="#1e293b"/><circle cx="100" cy="81" r="2" fill="#ffffff"/>
+              <circle cx="118" cy="86" r="11" fill="#78716c"/>
+              <circle cx="118" cy="85" r="8" fill="#ffffff"/><circle cx="116" cy="85" r="4.5" fill="#1e293b"/>
+              <!-- 胸ビレ（足のように立つ） -->
+              <ellipse cx="122" cy="138" rx="16" ry="9" fill="#57534e" transform="rotate(20 122 138)"/>
+              <path d="M88 120 Q98 126 108 120" stroke="#292524" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+            <path d="M62 128 Q45 104 65 92" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="4 4" fill="none"/>
+          `);
+
+        case 'shiomaneki': // シオマネキ
+          return wrap('#e0f2fe', '#fde68a', `
+            <path d="M0 148 Q160 136 320 148 L320 200 L0 200 Z" fill="#d6d3d1"/>
+            <g transform="translate(6,8)">
+              <path d="M120 128 L82 152 M125 138 L94 164 M200 128 L238 152 M195 138 L226 164" stroke="#b91c1c" stroke-width="6" stroke-linecap="round"/>
+              <!-- 片方だけすごく大きいハサミ -->
+              <path d="M128 112 Q82 95 72 64" stroke="#f97316" stroke-width="10" fill="none" stroke-linecap="round"/>
+              <ellipse cx="76" cy="64" rx="44" ry="26" fill="#fef3c7" stroke="#f59e0b" stroke-width="3" transform="rotate(-14 76 64)"/>
+              <path d="M36 68 L74 68" stroke="#f59e0b" stroke-width="3"/>
+              <!-- もう片方は小さいハサミ -->
+              <path d="M196 112 Q222 104 228 94" stroke="#f97316" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <circle cx="230" cy="92" r="8" fill="#fb923c"/>
+              <!-- 甲羅 -->
+              <ellipse cx="162" cy="118" rx="42" ry="30" fill="#ef4444"/>
+              <circle cx="148" cy="84" r="7" fill="#ffffff"/><circle cx="148" cy="84" r="4" fill="#1e293b"/>
+              <circle cx="176" cy="84" r="7" fill="#ffffff"/><circle cx="176" cy="84" r="4" fill="#1e293b"/>
+              <path d="M150 120 Q162 130 174 120" stroke="#7f1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+          `);
+
+        case 'asari': // アサリ
+          return wrap('#e0f2fe', '#fef3c7', `
+            <path d="M0 144 Q160 132 320 144 L320 200 L0 200 Z" fill="#fde68a"/>
+            <g transform="translate(0,6)">
+              <!-- 貝殻 -->
+              <ellipse cx="160" cy="118" rx="68" ry="44" fill="#d6d3d1" stroke="#78716c" stroke-width="3"/>
+              <path d="M104 114 Q160 80 216 114" stroke="#57534e" stroke-width="4" fill="none" opacity="0.6"/>
+              <path d="M114 134 Q160 104 206 134" stroke="#57534e" stroke-width="4" fill="none" opacity="0.5"/>
+              <path d="M160 74 L140 158 M160 74 L180 158 M160 74 L118 144 M160 74 L202 144" stroke="#78716c" stroke-width="2" opacity="0.45"/>
+              <!-- 可愛い顔 -->
+              <circle cx="145" cy="120" r="4.5" fill="#1e293b"/><circle cx="175" cy="120" r="4.5" fill="#1e293b"/>
+              <path d="M154 126 Q160 132 166 126" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- きれいな水しぶき -->
+            <path d="M148 64 Q130 34 110 42" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M172 64 Q190 34 210 42" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <text x="150" y="42" font-size="20">✨</text>
+          `);
+
+        case 'kogera': // コゲラ
+          return wrap('#dcfce7', '#bbf7d0', `
+            <!-- 木の幹 -->
+            <rect x="200" y="0" width="66" height="200" fill="#92400e"/>
+            <path d="M214 20 L214 180 M236 10 L236 190 M252 35 L252 170" stroke="#78350f" stroke-width="3" opacity="0.6"/>
+            <g transform="translate(8,8)">
+              <!-- 尾 -->
+              <path d="M135 138 L120 170 L142 166 Z" fill="#475569"/>
+              <!-- 体 -->
+              <ellipse cx="152" cy="108" rx="30" ry="38" fill="#f8fafc" transform="rotate(-12 152 108)"/>
+              <!-- 白黒しま模様の羽 -->
+              <path d="M126 86 Q155 82 172 126 Q142 138 124 112 Z" fill="#334155"/>
+              <path d="M132 98 L160 98 M130 110 L164 110 M136 122 L162 122" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="6 4"/>
+              <!-- 頭 -->
+              <circle cx="158" cy="64" r="22" fill="#64748b"/>
+              <path d="M150 64 Q165 62 176 70" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round"/>
+              <!-- くちばし -->
+              <path d="M178 60 L204 64 L178 70 Z" fill="#1e293b"/>
+              <circle cx="164" cy="60" r="4.5" fill="#0f172a"/><circle cx="165" cy="59" r="1.5" fill="#ffffff"/>
+            </g>
+            <text x="205" y="54" font-size="18" font-weight="800" fill="#fef08a">コンコン!</text>
+          `);
+
+        case 'yamagara': // ヤマガラ
+          return wrap('#ecfdf5', '#fef3c7', `
+            <path d="M30 156 Q160 142 290 154" stroke="#92400e" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <g transform="translate(0,6)">
+              <path d="M192 124 L232 142 L222 150 L185 134 Z" fill="#64748b"/>
+              <!-- レンガ色のお腹 -->
+              <ellipse cx="156" cy="112" rx="40" ry="34" fill="#ea580c"/>
+              <path d="M145 86 Q188 86 196 124 Q166 130 145 108 Z" fill="#64748b"/>
+              <!-- 黒と白の頭 -->
+              <circle cx="136" cy="74" r="24" fill="#1e293b"/>
+              <ellipse cx="134" cy="78" rx="16" ry="13" fill="#fef3c7"/>
+              <circle cx="130" cy="74" r="4.5" fill="#0f172a"/><circle cx="129" cy="73" r="1.5" fill="#ffffff"/>
+              <path d="M112 74 L94 78 L112 84 Z" fill="#334155"/>
+              <!-- どんぐり -->
+              <ellipse cx="86" cy="84" rx="9" ry="11" fill="#b45309"/>
+              <path d="M77 78 Q86 70 95 78 Z" fill="#78350f"/>
+            </g>
+          `);
+
+        case 'mejiro': // メジロ
+          return wrap('#fdf2f8', '#dcfce7', `
+            <path d="M25 152 Q160 138 295 148" stroke="#92400e" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <!-- 梅の花 -->
+            <g transform="translate(65,118)">
+              <circle cx="0" cy="-10" r="9" fill="#f472b6"/><circle cx="10" cy="-2" r="9" fill="#f472b6"/>
+              <circle cx="6" cy="10" r="9" fill="#f472b6"/><circle cx="-6" cy="10" r="9" fill="#f472b6"/>
+              <circle cx="-10" cy="-2" r="9" fill="#f472b6"/><circle cx="0" cy="0" r="5" fill="#fde047"/>
+            </g>
+            <g transform="translate(14,4)">
+              <path d="M196 124 L234 138 L224 146 L190 134 Z" fill="#65a30d"/>
+              <!-- うぐいす色の体 -->
+              <ellipse cx="160" cy="112" rx="40" ry="30" fill="#84cc16"/>
+              <ellipse cx="154" cy="126" rx="28" ry="15" fill="#fefce8"/>
+              <circle cx="138" cy="78" r="23" fill="#84cc16"/>
+              <!-- 真っ白な目の輪っか（アイリング） -->
+              <circle cx="132" cy="76" r="9" fill="#ffffff"/>
+              <circle cx="132" cy="76" r="4.5" fill="#0f172a"/><circle cx="131" cy="75" r="1.5" fill="#ffffff"/>
+              <path d="M115 76 L98 81 L115 84 Z" fill="#475569"/>
+            </g>
+          `);
+
+        case 'kuwagata': // クワガタムシ（可愛い絵本風デフォルメ）
+          return wrap('#ecfdf5', '#fef3c7', `
+            <rect x="65" y="138" width="190" height="36" rx="18" fill="#92400e"/>
+            <g transform="translate(0,4)">
+              <!-- かっこいい大アゴ -->
+              <path d="M138 66 Q112 36 138 24 Q134 44 148 56" stroke="#334155" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <path d="M182 66 Q208 36 182 24 Q186 44 172 56" stroke="#334155" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <!-- 体（つやつや丸っこい） -->
+              <ellipse cx="160" cy="114" rx="40" ry="42" fill="#334155"/>
+              <path d="M160 88 L160 156" stroke="#1e293b" stroke-width="2.5"/>
+              <ellipse cx="160" cy="76" rx="32" ry="20" fill="#475569"/>
+              <!-- 可愛い目 -->
+              <circle cx="144" cy="72" r="6" fill="#ffffff"/><circle cx="144" cy="72" r="3.5" fill="#0f172a"/>
+              <circle cx="176" cy="72" r="6" fill="#ffffff"/><circle cx="176" cy="72" r="3.5" fill="#0f172a"/>
+              <!-- 光沢 -->
+              <ellipse cx="142" cy="110" rx="8" ry="16" fill="#94a3b8" opacity="0.4" transform="rotate(-10 142 110)"/>
+            </g>
+          `);
+
+        case 'tanuki': // タヌキ
+          return wrap('#dcfce7', '#fef3c7', `
+            <path d="M0 156 Q160 140 320 156 L320 200 L0 200 Z" fill="#86efac"/>
+            <g transform="translate(0,8)">
+              <!-- ふわふわのしっぽ -->
+              <ellipse cx="222" cy="134" rx="30" ry="16" fill="#a16207" transform="rotate(-18 222 134)"/>
+              <ellipse cx="238" cy="128" rx="12" ry="12" fill="#451a03"/>
+              <!-- ぽっちゃり体 -->
+              <ellipse cx="160" cy="128" rx="48" ry="38" fill="#a16207"/>
+              <ellipse cx="160" cy="136" rx="30" ry="24" fill="#fef3c7"/>
+              <!-- 耳 -->
+              <circle cx="122" cy="48" r="14" fill="#78350f"/><circle cx="122" cy="48" r="7" fill="#fde68a"/>
+              <circle cx="198" cy="48" r="14" fill="#78350f"/><circle cx="198" cy="48" r="7" fill="#fde68a"/>
+              <!-- 顔 -->
+              <ellipse cx="160" cy="76" rx="46" ry="36" fill="#ca8a04"/>
+              <ellipse cx="138" cy="74" rx="14" ry="11" fill="#451a03"/>
+              <ellipse cx="182" cy="74" rx="14" ry="11" fill="#451a03"/>
+              <circle cx="138" cy="74" r="5" fill="#ffffff"/><circle cx="138" cy="74" r="3" fill="#0f172a"/>
+              <circle cx="182" cy="74" r="5" fill="#ffffff"/><circle cx="182" cy="74" r="3" fill="#0f172a"/>
+              <ellipse cx="160" cy="86" rx="7" ry="5" fill="#1e293b"/>
+              <path d="M150 94 Q160 102 170 94" stroke="#451a03" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+          `);
+
+        case 'kakou': // 吉野川の河口
+          return wrap('#e0f2fe', '#bae6fd', `
+            <path d="M0 110 Q90 95 160 110 T320 108 L320 200 L0 200 Z" fill="#38bdf8"/>
+            <path d="M150 110 Q235 100 320 112 L320 200 L150 200 Z" fill="#0284c7" opacity="0.6"/>
+            <circle cx="155" cy="145" r="5" fill="#fef08a"/><circle cx="172" cy="132" r="4" fill="#fef08a"/><circle cx="142" cy="162" r="4" fill="#fef08a"/>
+            <text x="38" y="88" font-size="22">⛰️ かわ</text>
+            <text x="218" y="88" font-size="22">🏖️ うみ</text>
+            <text x="90" y="168" font-size="28">🐟</text><text x="152" y="156" font-size="28">🦀</text><text x="215" y="168" font-size="28">🐡</text>
+          `);
+
+        case 'tsunagari': // 森と川のつながり
+          return wrap('#e0f2fe', '#dcfce7', `
+            <path d="M0 180 L0 70 Q70 20 140 110 L140 180 Z" fill="#22c55e"/>
+            <circle cx="52" cy="74" r="22" fill="#15803d"/><circle cx="92" cy="86" r="18" fill="#16a34a"/>
+            <path d="M110 130 Q215 118 320 132 L320 200 L110 200 Z" fill="#38bdf8"/>
+            <path d="M105 92 Q158 76 198 118" stroke="#f59e0b" stroke-width="6" stroke-dasharray="8 5" fill="none" stroke-linecap="round"/>
+            <polygon points="204,124 188,122 198,108" fill="#f59e0b"/>
+            <text x="128" y="72" font-size="18" font-weight="800" fill="#b45309">🍂 えいよう</text>
+            <text x="215" y="168" font-size="28">🐟✨</text>
+          `);
+
+        case 'gomi': // プラスチックゴミ問題
+          return wrap('#fef2f2', '#e0f2fe', `
+            <path d="M0 116 Q160 100 320 116 L320 200 L0 200 Z" fill="#38bdf8"/>
+            <text x="58" y="164" font-size="34">🐢</text>
+            <text x="208" y="162" font-size="32">🐟</text>
+            <text x="142" y="148" font-size="34">🧴</text>
+            <circle cx="160" cy="64" r="32" fill="#ffffff" stroke="#ef4444" stroke-width="5"/>
+            <text x="144" y="75" font-size="32">⚠️</text>
+          `);
+
+        case 'gairai': // 外来種問題
+          return wrap('#fefce8', '#e0f2fe', `
+            <path d="M0 120 Q160 108 320 120 L320 200 L0 200 Z" fill="#38bdf8"/>
+            <rect x="34" y="42" width="84" height="58" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+            <text x="58" y="82" font-size="30">🐢</text>
+            <path d="M130 72 L182 108" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="158" cy="90" r="22" fill="#ffffff" stroke="#ef4444" stroke-width="4"/>
+            <text x="145" y="99" font-size="24">❌</text>
+            <text x="210" y="166" font-size="32">🐟🐟</text>
+          `);
+
+        default:
+          return wrap('#e0f2fe', '#dcfce7', `
+            <text x="140" y="114" font-size="48">🌿</text>
+          `);
+      }
+    }
+
+    /** http:// または https:// で始まる安全なURLかチェック */
+    function isSafeUrl(url) {
+      if (!url) return false;
+      return /^https?:\/\/.+/i.test(String(url).trim());
+    }
+
+    /** 拡張子の違い（.png / .jpg / .jpeg 等）を吸収するためのキー正規化 */
+    function normalizePhotoKey(fileName) {
+      return String(fileName || '').trim().toLowerCase().replace(/\.[^.]+$/, '');
+    }
+
+    /** 出典マップから完全一致または拡張子違いで出典を検索 */
+    function findCreditInMap(map, fileName) {
+      if (!map || !fileName) return null;
+      if (map[fileName]) return map[fileName];
+      const base = normalizePhotoKey(fileName);
+      const matchedKey = Object.keys(map).find(k => normalizePhotoKey(k) === base);
+      return matchedKey ? map[matchedKey] : null;
+    }
+
+    /** ブラウザ保存済みの出典情報を読み込み */
+    function loadLocalCredits() {
+      try {
+        const raw = localStorage.getItem(CREDIT_STORAGE_KEY);
+        localCreditsMap = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        localCreditsMap = {};
+      }
+    }
+
+    /** ブラウザ編集した出典情報を localStorage に保存 */
+    function saveLocalCredits() {
+      try {
+        localStorage.setItem(CREDIT_STORAGE_KEY, JSON.stringify(localCreditsMap));
+      } catch (e) {}
+    }
+
+    /** 指定ファイルの出典情報を取得 */
+    function getPhotoCredit(fileName) {
+      const candidates = [fileName];
+      if (COURSE_B_FALLBACK_MAP[fileName]) {
+        candidates.push(COURSE_B_FALLBACK_MAP[fileName]);
+      }
+
+      for (const name of candidates) {
+        const local = findCreditInMap(localCreditsMap, name);
+        const file = findCreditInMap(fileCreditsMap, name);
+        if (local || file) {
+          const merged = {
+            author: (local && local.author) || (file && file.author) || '',
+            source: (local && local.source) || (file && file.source) || '',
+            url: (local && local.url) || (file && file.url) || ''
+          };
+          if (merged.author || merged.source || merged.url) {
+            return merged;
+          }
+        }
+      }
+      return null;
+    }
+
+    /** IndexedDB を開いて写真ストアを準備 */
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB not supported'));
+          return;
+        }
+        const req = indexedDB.open(PHOTO_DB_NAME, 1);
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE_NAME)) {
+            db.createObjectStore(PHOTO_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /** IndexedDB に保存済みの写真を読み込み */
+    async function initCustomPhotos() {
+      try {
+        const db = await openPhotoDB();
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
+        const store = tx.objectStore(PHOTO_STORE_NAME);
+        const req = store.openCursor();
+        req.onsuccess = (event) => {
+          const cursor = event.target.result;
+          if (cursor) {
+            const key = cursor.key;
+            const blob = cursor.value;
+            if (blob instanceof Blob) {
+              customPhotoUrlMap[key] = URL.createObjectURL(blob);
+            }
+            cursor.continue();
+          }
+        };
+      } catch (e) {}
+    }
+
+    /** 拡張子ゆらぎ（.png / .jpg / .jpeg 等）やブラウザ登録写真を含めて画像候補を作成 */
+    function getPhotoCandidates(fileName) {
+      const list = [];
+      const addUnique = (val) => {
+        if (val && !list.includes(val)) list.push(val);
+      };
+
+      const targets = [fileName];
+      if (COURSE_B_FALLBACK_MAP[fileName]) {
+        targets.push(COURSE_B_FALLBACK_MAP[fileName]);
+      }
+
+      targets.forEach(target => {
+        if (customPhotoUrlMap[target]) {
+          addUnique(customPhotoUrlMap[target]);
+        }
+        addUnique(target);
+        const base = target.replace(/\.[^.]+$/, '');
+        ['.png', '.jpg', '.jpeg', '.JPG', '.JPEG', '.webp'].forEach(ext => {
+          addUnique(base + ext);
+        });
+      });
+
+      return list;
+    }
+
+    /** source.txt / source.js を手動で読み込んでブラウザに保存 */
+    function handleSourceTxtUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseSourceText(String(reader.result || ''));
+        const keys = Object.keys(parsed);
+        keys.forEach(k => {
+          const base = normalizePhotoKey(k);
+          const slot = PHOTO_SLOTS.find(s => normalizePhotoKey(s.file) === base);
+          const targetKey = slot ? slot.file : k;
+          localCreditsMap[targetKey] = parsed[k];
+        });
+        saveLocalCredits();
+        const statusEl = document.getElementById('sourceTxtStatus');
+        if (statusEl) {
+          statusEl.textContent = `✅ ${file.name} から ${keys.length}件 読み込みました！`;
+        }
+        playCorrectSound();
+        renderPhotoManagerList();
+        inputEl.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    /** 写真管理モーダルを開く */
+    function openPhotoManager() {
+      playTapSound();
+      renderPhotoManagerList();
+      document.getElementById('photoManagerModal').classList.remove('hidden');
+    }
+
+    /** 現在の出典設定を source.txt として書き出し */
+    function downloadSourceTxt() {
+      playTapSound();
+      const lines = [
+        '# とくしまの川と森の生き物クイズ 写真出典ファイル（source.txt）',
+        '# 形式：ファイル名 | 著作者 | 引用元・ライセンス | リンクURL',
+        '# ※「ファイル名 | Wiki等のクレジット文そのまま」でも自動認識します',
+        ''
+      ];
+      PHOTO_SLOTS.forEach(slot => {
+        const c = getPhotoCredit(slot.file) || { author: '', source: '', url: '' };
+        lines.push(`${slot.file} | ${c.author} | ${c.source} | ${c.url}`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'source.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /** HTML直開き（file://）でも自動読み込みできる source.js を書き出し */
+    function downloadSourceJs() {
+      playTapSound();
+      const lines = [];
+      PHOTO_SLOTS.forEach(slot => {
+        const c = getPhotoCredit(slot.file) || { author: '', source: '', url: '' };
+        lines.push(`${slot.file} | ${c.author} | ${c.source} | ${c.url}`);
+      });
+      const safeBody = lines.join('\n').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+      const jsContent = [
+        '// とくしまの川と森の生き物クイズ 写真出典ファイル（source.js）',
+        '// このファイルをHTMLと同じフォルダに置くと、パソコンで直接開いても自動で読み込まれます。',
+        'window.PHOTO_SOURCES = `',
+        safeBody,
+        '`;'
+      ].join('\n');
+
+      const blob = new Blob([jsContent], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'source.js';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /** 写真管理モーダルを閉じる */
+    function closePhotoManager() {
+      playTapSound();
+      document.getElementById('photoManagerModal').classList.add('hidden');
+    }
+
+    /** 写真管理モーダル内のスロット一覧を描画 */
+    function renderPhotoManagerList() {
+      const container = document.getElementById('photoSlotList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      PHOTO_SLOTS.forEach(slot => {
+        const hasPhoto = Boolean(customPhotoUrlMap[slot.file]);
+        const credit = getPhotoCredit(slot.file) || { author: '', source: '', url: '' };
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                ${hasPhoto
+                  ? `<img src="${escapeHtml(customPhotoUrlMap[slot.file])}" alt="${escapeHtml(slot.label)}" class="w-full h-full object-cover" />`
+                  : `<span class="text-2xl select-none">${slot.emoji}</span>`
+                }
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(slot.label)}</div>
+                <div class="text-xs font-bold text-slate-500">ファイル名：<code class="text-sky-700">${escapeHtml(slot.file)}</code> <span class="text-[11px] text-slate-400">(.jpg / .jpeg もOK)</span></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="btn-3d inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold cursor-pointer shadow-sm">
+                <span>📂 えらぶ</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload('${escapeHtml(slot.file)}', this)" />
+              </label>
+              ${hasPhoto ? `
+                <button type="button" onclick="deleteCustomPhoto('${escapeHtml(slot.file)}')"
+                  class="btn-3d px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer">
+                  削除
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Wikiなどのクレジット文をそのままコピペできる自動解析欄 -->
+          <div class="pt-2 border-t border-slate-200/80 space-y-2">
+            <div class="flex items-center gap-1.5">
+              <input type="text"
+                placeholder="📋 Wiki等の出典文をそのままコピペ（例：Totti - 投稿者自身による著作物, CC 表示-継承 4.0, https://...による）"
+                onchange="applyRawCreditPaste('${escapeHtml(slot.file)}', this)"
+                onpaste="setTimeout(() => applyRawCreditPaste('${escapeHtml(slot.file)}', this), 10)"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-amber-50/70 border border-amber-300 text-xs font-bold text-slate-700 placeholder:text-amber-700/60 focus:outline-none focus:border-amber-500" />
+            </div>
+            <!-- 自動入力・個別編集用の3項目（著作者・引用元・リンクURL） -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" data-credit-file="${escapeHtml(slot.file)}" data-credit-field="author"
+                placeholder="著作者（例：Totti）" value="${escapeHtml(credit.author)}"
+                onchange="updateCreditField('${escapeHtml(slot.file)}', 'author', this.value)"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-sky-400" />
+              <input type="text" data-credit-file="${escapeHtml(slot.file)}" data-credit-field="source"
+                placeholder="引用元・ライセンス" value="${escapeHtml(credit.source)}"
+                onchange="updateCreditField('${escapeHtml(slot.file)}', 'source', this.value)"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-sky-400" />
+              <input type="url" data-credit-file="${escapeHtml(slot.file)}" data-credit-field="url"
+                placeholder="リンクURL（https://...）" value="${escapeHtml(credit.url)}"
+                onchange="updateCreditField('${escapeHtml(slot.file)}', 'url', this.value)"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    /** Wikiなどのコピペ文を自動解析して著作者・引用元・URLに一括セット */
+    function applyRawCreditPaste(fileName, inputEl) {
+      const raw = inputEl.value.trim();
+      if (!raw) return;
+
+      const parsed = parseRawCreditString(raw);
+      localCreditsMap[fileName] = {
+        author: parsed.author,
+        source: parsed.source,
+        url: parsed.url
+      };
+      saveLocalCredits();
+
+      const card = inputEl.closest('.rounded-2xl');
+      if (card) {
+        const authorInput = card.querySelector('[data-credit-field="author"]');
+        const sourceInput = card.querySelector('[data-credit-field="source"]');
+        const urlInput = card.querySelector('[data-credit-field="url"]');
+        if (authorInput) authorInput.value = parsed.author;
+        if (sourceInput) sourceInput.value = parsed.source;
+        if (urlInput) urlInput.value = parsed.url;
+      }
+
+      playTapSound();
+      inputEl.value = '';
+      inputEl.placeholder = '✅ 自動で入力しました！（下の3欄で微調整もできます）';
+    }
+
+    /** 画面上から入力された出典情報を保存 */
+    function updateCreditField(fileName, field, value) {
+      const existing = getPhotoCredit(fileName) || { author: '', source: '', url: '' };
+      localCreditsMap[fileName] = {
+        ...existing,
+        [field]: value.trim()
+      };
+      saveLocalCredits();
+    }
+
+    /** 出典・クレジット一覧モーダルを開く */
+    function openCreditListModal() {
+      playTapSound();
+      const body = document.getElementById('creditListBody');
+      body.innerHTML = '';
+
+      let hasAny = false;
+      PHOTO_SLOTS.forEach(slot => {
+        const credit = getPhotoCredit(slot.file);
+        if (!credit) return;
+        hasAny = true;
+
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-3 text-xs sm:text-sm';
+        const linkHtml = isSafeUrl(credit.url)
+          ? `<a href="${escapeHtml(credit.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline break-all">🔗 ${escapeHtml(credit.url)}</a>`
+          : (credit.url ? `<span class="text-slate-500 break-all">${escapeHtml(credit.url)}</span>` : '');
+
+        row.innerHTML = `
+          <div class="font-extrabold text-slate-800 flex items-center gap-1.5 mb-1">
+            <span>${slot.emoji}</span>
+            <span>${escapeHtml(slot.label)}</span>
+            <span class="text-[11px] font-bold text-slate-400">(${escapeHtml(slot.file)})</span>
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-600">
+            ${credit.author ? `<span>👤 著作者：${escapeHtml(credit.author)}</span>` : ''}
+            ${credit.source ? `<span>📚 引用元：${escapeHtml(credit.source)}</span>` : ''}
+          </div>
+          ${linkHtml ? `<div class="mt-1 text-xs font-bold">${linkHtml}</div>` : ''}
+        `;
+        body.appendChild(row);
+      });
+
+      if (!hasAny) {
+        body.innerHTML = `
+          <div class="text-center py-8 text-slate-500 font-bold text-sm leading-relaxed">
+            まだ出典情報が登録されていません。<br>
+            スタート画面の「📷 しゃしん とうろく（写真管理）」から入力するか、<br>
+            同じフォルダに <code class="px-1.5 py-0.5 bg-slate-100 rounded text-sky-700">source.txt</code> を配置してください。
+          </div>
+        `;
+      }
+
+      document.getElementById('creditListModal').classList.remove('hidden');
+    }
+
+    function closeCreditListModal() {
+      playTapSound();
+      document.getElementById('creditListModal').classList.add('hidden');
+    }
+
+    /** 選択した写真ファイルをIndexedDBに保存 */
+    async function handlePhotoUpload(fileName, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      try {
+        const db = await openPhotoDB();
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+        tx.objectStore(PHOTO_STORE_NAME).put(file, fileName);
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+
+      if (customPhotoUrlMap[fileName]) {
+        URL.revokeObjectURL(customPhotoUrlMap[fileName]);
+      }
+      customPhotoUrlMap[fileName] = URL.createObjectURL(file);
+      playCorrectSound();
+      renderPhotoManagerList();
+    }
+
+    /** 登録した写真を削除して初期状態に戻す */
+    async function deleteCustomPhoto(fileName) {
+      playTapSound();
+      try {
+        const db = await openPhotoDB();
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+        tx.objectStore(PHOTO_STORE_NAME).delete(fileName);
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+
+      if (customPhotoUrlMap[fileName]) {
+        URL.revokeObjectURL(customPhotoUrlMap[fileName]);
+        delete customPhotoUrlMap[fileName];
+      }
+      renderPhotoManagerList();
+    }
+
+    // ページ読み込み時に保存済み写真と source.txt / source.js を復元
+    window.addEventListener('DOMContentLoaded', () => {
+      loadVisualMode();
+      loadLocalCredits();
+      loadSourceTxtFile();
+      initCustomPhotos();
+      updateStartMapBadge();
+      updateVisualModeUI();
+      updateMuteButtonUI();
+    });
+
+    /** スタート画面のマップボタン上の収集数バッジを更新 */
+    function updateStartMapBadge() {
+      const badge = document.getElementById('startMapCountBadge');
+      if (badge) {
+        const count = loadCollectedCreatures().length;
+        badge.textContent = `${count}/${CREATURES_MASTER.length}`;
+      }
+    }
+
+    function loadCollectedCreatures() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        const validIds = new Set(CREATURES_MASTER.map(c => c.id));
+        return [...new Set(parsed.filter(id => validIds.has(id)))];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCollectedCreatures(idList) {
+      try {
+        const unique = [...new Set(idList)];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(unique));
+      } catch (e) {}
+    }
+
+    function addCollectedCreature(creatureId) {
+      if (!creatureId) return false;
+      const list = loadCollectedCreatures();
+      const isNew = !list.includes(creatureId);
+      if (isNew) {
+        list.push(creatureId);
+        saveCollectedCreatures(list);
+      }
+      return isNew;
+    }
+
+    /* ===========================================================
+       8. アプリの状態管理変数
+       =========================================================== */
+    let currentMode = 'hiragana';   // 'hiragana' | 'kanji'
+    let visualMode = 'illust';      // 'illust'（イラストモード） | 'photo'（写真モード）
+    let currentCourse = 'courseA';  // 'courseA' | 'courseB'
+    let selectedQuestions = [];     // ランダムに選ばれた5問
+    let currentIndex = 0;           // 現在の問題番号（0〜4）
+    let score = 0;                  // 正解数
+    let newlyUnlockedIds = [];      // 今回のプレイで新しくゲットした生き物ID
+    let isAnswered = false;         // 二重タップ防止
+    let feedbackTimer = null;       // 答え合わせモーダル表示用タイマー
+    let currentDetailCreatureId = null; // 現在開いているミニ図鑑モーダルの生き物ID
+
+    function loadVisualMode() {
+      try {
+        const saved = localStorage.getItem(VISUAL_MODE_KEY);
+        if (saved === 'illust' || saved === 'photo') {
+          visualMode = saved;
+        }
+      } catch (e) {}
+    }
+
+    function setVisualMode(mode) {
+      if (mode !== 'illust' && mode !== 'photo') return;
+      visualMode = mode;
+      try {
+        localStorage.setItem(VISUAL_MODE_KEY, mode);
+      } catch (e) {}
+      playTapSound();
+      updateVisualModeUI();
+      refreshActiveVisuals();
+    }
+
+    function toggleVisualMode() {
+      setVisualMode(visualMode === 'illust' ? 'photo' : 'illust');
+      const isHira = currentMode === 'hiragana';
+      if (visualMode === 'illust') {
+        showToast(isHira ? '🎨 イラスト モードに きりかえたよ！' : '🎨 イラストモードに切り替えました！');
+      } else {
+        showToast(isHira ? '📷 しゃしん モードに きりかえたよ！' : '📷 写真モードに切り替えました！');
+      }
+    }
+
+    /** ヘッダー＆スタート画面のイラスト／写真モード表示を更新 */
+    function updateVisualModeUI() {
+      const isHira = currentMode === 'hiragana';
+      const isIllust = visualMode === 'illust';
+
+      const btn = document.getElementById('visualModeBtn');
+      const icon = document.getElementById('visualModeIcon');
+      const text = document.getElementById('visualModeText');
+      if (btn && icon && text) {
+        if (isIllust) {
+          icon.textContent = '🎨';
+          text.textContent = 'イラスト';
+          btn.classList.remove('bg-amber-50', 'border-amber-200', 'text-amber-800', 'hover:bg-amber-100');
+          btn.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'hover:bg-emerald-100');
+        } else {
+          icon.textContent = '📷';
+          text.textContent = isHira ? 'しゃしん' : '写真';
+          btn.classList.remove('bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'hover:bg-emerald-100');
+          btn.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800', 'hover:bg-amber-100');
+        }
+      }
+
+      const startIllustBtn = document.getElementById('startVisualIllustBtn');
+      const startPhotoBtn = document.getElementById('startVisualPhotoBtn');
+      if (startIllustBtn && startPhotoBtn) {
+        if (isIllust) {
+          startIllustBtn.className = 'btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-emerald-50 border-emerald-400 text-emerald-900 shadow-sm ring-2 ring-emerald-200';
+          startPhotoBtn.className = 'btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-white border-slate-200 text-slate-600 hover:bg-sky-50';
+        } else {
+          startIllustBtn.className = 'btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-white border-slate-200 text-slate-600 hover:bg-emerald-50';
+          startPhotoBtn.className = 'btn-3d p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 cursor-pointer transition bg-sky-50 border-sky-400 text-sky-900 shadow-sm ring-2 ring-sky-200';
+        }
+      }
+    }
+
+    /** モード切替時に現在表示中の画面（クイズ・マップ・ミニ図鑑）を即時更新 */
+    function refreshActiveVisuals() {
+      const quizScreen = document.getElementById('quizScreen');
+      if (quizScreen && !quizScreen.classList.contains('hidden') && selectedQuestions[currentIndex]) {
+        renderQuestionMedia(selectedQuestions[currentIndex]);
+      }
+      const resultScreen = document.getElementById('resultScreen');
+      if (resultScreen && !resultScreen.classList.contains('hidden')) {
+        renderConnectionMap();
+      }
+      const detailModal = document.getElementById('creatureDetailModal');
+      if (detailModal && !detailModal.classList.contains('hidden') && currentDetailCreatureId) {
+        openCreatureDetailModal(currentDetailCreatureId, true);
+      }
+    }
+
+    /** ステップ1：モード選択後にコース選択画面へ */
+    function selectMode(mode) {
+      currentMode = mode;
+      playTapSound();
+      updateHeaderForMode(true);
+      updateMuteButtonUI();
+      updateVisualModeUI();
+      renderCourseScreen();
+      showScreen('courseScreen');
+    }
+
+    /** コース選択画面の文言を選択モードに合わせて更新 */
+    function renderCourseScreen() {
+      const isHira = currentMode === 'hiragana';
+      const collectedCount = loadCollectedCreatures().length;
+
+      const modeBadge = document.getElementById('courseModeBadge');
+      if (isHira) {
+        modeBadge.className = 'inline-block px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-extrabold mb-2';
+        modeBadge.textContent = '🌱 やさしい（ひらがな）モード';
+      } else {
+        modeBadge.className = 'inline-block px-4 py-1 rounded-full bg-sky-100 text-sky-800 text-xs sm:text-sm font-extrabold mb-2';
+        modeBadge.textContent = '🌊 チャレンジ（漢字）モード';
+      }
+
+      document.getElementById('courseHeading').textContent = isHira
+        ? 'どの クイズに チャレンジ する？'
+        : 'どのクイズに挑戦する？';
+      document.getElementById('courseSub').textContent = isHira
+        ? 'すきな コースを えらんでね！（ぜんぶで 5もん だよ）'
+        : '好きなコースを選んでね！（全15問からランダムで5問出題）';
+
+      document.getElementById('courseATitle').innerHTML = isHira
+        ? 'しゃしん・イラストで！<br>いきもの あてクイズ'
+        : '写真・イラストで！<br>生き物あてクイズ';
+      document.getElementById('courseADesc').textContent = isHira
+        ? 'えを みて、かわや もりの いきものの なまえを あてよう！ マップに いきものが あつまるよ。'
+        : '画像を見て、吉野川や眉山の生き物の名前を当てよう！正解するとマップに生き物が集まるよ。';
+      document.getElementById('courseAStart').textContent = isHira ? 'スタート！ ▶' : '挑戦する！ ▶';
+
+      document.getElementById('courseBTitle').innerHTML = isHira
+        ? 'いきもの ハカセ！<br>ひみつ クイズ'
+        : '生きものハカセ！<br>ひみつクイズ';
+      document.getElementById('courseBDesc').textContent = isHira
+        ? 'いきものの すごい とくぎや、もりと かわの つながり、かんきょうの ひみつに チャレンジ！'
+        : '生き物のすごい特技や、森と川のつながり、環境問題について4択で学ぼう！';
+      document.getElementById('courseBStart').textContent = isHira ? 'スタート！ ▶' : '挑戦する！ ▶';
+
+      document.getElementById('collectionStatusTitle').textContent = isHira
+        ? 'いままでに マップへ あつめた いきもの'
+        : 'これまでにマップへ集めた生き物';
+      document.getElementById('collectionStatusCount').textContent = isHira
+        ? `${collectedCount} / ${CREATURES_MASTER.length} しゅるい ゲット！`
+        : `${collectedCount} / ${CREATURES_MASTER.length} 種類ゲット！`;
+      document.getElementById('courseOpenMapBtn').textContent = isHira
+        ? '🗺️ マップを みる'
+        : '🗺️ マップを見る';
+      document.getElementById('backToModeBtn').textContent = isHira
+        ? '◀ モードを えらびなおす'
+        : '◀ モードを選び直す';
+    }
+
+    /** クイズ開始処理（コースAまたはBからランダム5問抽出） */
+    function startQuiz(course) {
+      currentCourse = course;
+      score = 0;
+      currentIndex = 0;
+      newlyUnlockedIds = [];
+      isAnswered = false;
+      playTapSound();
+
+      const pool = course === 'courseA' ? COURSE_A_DATA : COURSE_B_DATA;
+      selectedQuestions = shuffleArray(pool).slice(0, 5);
+
+      updateHeaderForMode(true);
+      updateMuteButtonUI();
+      updateVisualModeUI();
+      renderQuestion();
+      showScreen('quizScreen');
+    }
+
+    /** クイズ問題の描画（画像＋プレースホルダー＋読み上げボタン） */
+    function renderQuestion() {
+      stopSpeaking();
+      isAnswered = false;
+
+      const qObj = selectedQuestions[currentIndex];
+      const data = qObj[currentMode];
+      const badgeInfo = AREA_BADGES[qObj.badge];
+      const isHira = currentMode === 'hiragana';
+
+      document.getElementById('questionCounter').textContent = isHira
+        ? `だい ${currentIndex + 1} もん / 5 もん`
+        : `第${currentIndex + 1}問 / 5問`;
+      document.getElementById('progressBar').style.width = `${((currentIndex + 1) / 5) * 100}%`;
+
+      const badgeEl = document.getElementById('categoryBadge');
+      badgeEl.className = `inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold shadow-sm ${badgeInfo.badgeClass}`;
+      badgeEl.textContent = `${badgeInfo.emoji} ${badgeInfo[currentMode]}`;
+
+      document.getElementById('speakBtnLabel').textContent = isHira ? 'よみあげ' : '読み上げ';
+
+      const mediaContainer = document.getElementById('mediaContainer');
+      mediaContainer.className = `relative w-full min-h-[210px] sm:min-h-[250px] flex flex-col items-center justify-center p-4 overflow-hidden bg-gradient-to-br ${badgeInfo.mediaBg}`;
+
+      renderQuestionMedia(qObj);
+
+      document.getElementById('questionText').textContent = data.question;
+
+      // 4択選択肢をシャッフルして描画
+      const choicesContainer = document.getElementById('choicesContainer');
+      choicesContainer.innerHTML = '';
+      const labels = ['ア', 'イ', 'ウ', 'エ'];
+      const shuffledChoices = shuffleArray(
+        data.choices.map((text, idx) => ({
+          text,
+          isCorrect: idx === data.correctIndex
+        }))
+      );
+      const correctText = data.choices[data.correctIndex];
+
+      shuffledChoices.forEach((choice, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-3d w-full text-left p-4 sm:p-4.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-sky-200 border-b-[4px] border-b-sky-300 text-slate-800 font-extrabold text-base sm:text-lg shadow-sm cursor-pointer flex items-center gap-3.5 transition';
+        btn.innerHTML = `
+          <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-800 font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0">${labels[i]}</span>
+          <span class="leading-snug">${escapeHtml(choice.text)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectChoice(choice.isCorrect, btn, correctText);
+        });
+        choicesContainer.appendChild(btn);
+      });
+    }
+
+    /** クイズ画面の画像／イラストエリアを現在の visualMode に合わせて描画 */
+    function renderQuestionMedia(qObj) {
+      const isHira = currentMode === 'hiragana';
+      const photoEl = document.getElementById('questionPhoto');
+      const illustEl = document.getElementById('questionIllust');
+      const placeholderEl = document.getElementById('questionPlaceholder');
+      const placeholderEmoji = document.getElementById('placeholderEmoji');
+      const placeholderBadge = document.getElementById('placeholderBadge');
+      const placeholderMsg = document.getElementById('placeholderMessage');
+
+      if (visualMode === 'illust') {
+        // イラストモード：内蔵の可愛い絵本風SVGイラストを即表示
+        photoEl.dataset.loadToken = 'illust_mode';
+        photoEl.classList.add('hidden');
+        placeholderEl.classList.add('hidden');
+        illustEl.innerHTML = getIllustrationSvg(qObj.image);
+        illustEl.classList.remove('hidden');
+        renderPhotoCreditBar(null);
+        return;
+      }
+
+      // 写真モード：従来の写真読み込み＋未配置時プレースホルダー
+      illustEl.classList.add('hidden');
+      placeholderEmoji.textContent = qObj.emoji;
+      placeholderBadge.textContent = isHira ? '📷 しゃしん じゅんびちゅう' : '📷 写真準備中カード';
+      const baseFileName = qObj.image.replace(/\.[^.]+$/, '');
+      placeholderMsg.innerHTML = isHira
+        ? `ここに しゃしんが はいります<br>（ファイルめい：<span class="text-sky-700">${escapeHtml(baseFileName)}.png / .jpg / .jpeg</span>）`
+        : `ここに写真が入ります<br>（ファイル名：<span class="text-sky-700">${escapeHtml(baseFileName)}.png / .jpg / .jpeg</span>）`;
+
+      photoEl.classList.add('hidden');
+      placeholderEl.classList.remove('hidden');
+      photoEl.alt = qObj[currentMode].choices[qObj[currentMode].correctIndex] || qObj.image;
+
+      loadPhotoWithFallback(
+        photoEl,
+        qObj.image,
+        () => {
+          photoEl.classList.remove('hidden');
+          placeholderEl.classList.add('hidden');
+        },
+        () => {
+          photoEl.classList.add('hidden');
+          placeholderEl.classList.remove('hidden');
+        }
+      );
+
+      renderPhotoCreditBar(qObj.image);
+    }
+
+    /** クイズ写真の下に著作者・引用元・リンクバーを描画 */
+    function renderPhotoCreditBar(fileName) {
+      const bar = document.getElementById('photoCreditBar');
+      if (!bar) return;
+      const credit = fileName ? getPhotoCredit(fileName) : null;
+      if (!credit) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const parts = [];
+      if (credit.author) {
+        parts.push(`<span>📷 ${escapeHtml(credit.author)}</span>`);
+      }
+      if (credit.source) {
+        parts.push(`<span>${escapeHtml(credit.source)}</span>`);
+      }
+      if (credit.url) {
+        if (isSafeUrl(credit.url)) {
+          parts.push(`<a href="${escapeHtml(credit.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">🔗 出典リンク</a>`);
+        } else {
+          parts.push(`<span>${escapeHtml(credit.url)}</span>`);
+        }
+      }
+
+      bar.innerHTML = parts.join('');
+      bar.classList.remove('hidden');
+    }
+
+    /* ===========================================================
+       11. 答え合わせ処理＆ポップアップ表示
+       =========================================================== */
+    function selectChoice(isCorrect, btnEl, correctText) {
+      if (isAnswered) return;
+      isAnswered = true;
+      stopSpeaking();
+
+      const qObj = selectedQuestions[currentIndex];
+      const data = qObj[currentMode];
+      const isHira = currentMode === 'hiragana';
+
+      btnEl.classList.add('animate-choice-pop');
+      if (isCorrect) {
+        btnEl.classList.remove('bg-white', 'border-sky-200', 'border-b-sky-300');
+        btnEl.classList.add('bg-emerald-50', 'border-emerald-400', 'border-b-emerald-500');
+        score++;
+        playCorrectSound();
+      } else {
+        btnEl.classList.remove('bg-white', 'border-sky-200', 'border-b-sky-300');
+        btnEl.classList.add('bg-rose-50', 'border-rose-400', 'border-b-rose-500');
+        playWrongSound();
+      }
+
+      let unlockedCreature = null;
+      let isNewUnlock = false;
+      if (isCorrect && qObj.creatureId) {
+        isNewUnlock = addCollectedCreature(qObj.creatureId);
+        if (isNewUnlock) {
+          newlyUnlockedIds.push(qObj.creatureId);
+        }
+        unlockedCreature = CREATURES_MASTER.find(c => c.id === qObj.creatureId) || null;
+      }
+
+      const modal = document.getElementById('feedbackModal');
+      const card = document.getElementById('feedbackCard');
+      const banner = document.getElementById('feedbackBanner');
+      const symbol = document.getElementById('feedbackSymbol');
+      const heading = document.getElementById('feedbackHeading');
+      const getBadge = document.getElementById('getCreatureBadge');
+
+      if (isCorrect) {
+        card.className = 'animate-modal-in w-full max-w-lg bg-white rounded-3xl shadow-2xl border-4 border-emerald-400 overflow-hidden';
+        banner.className = 'px-6 py-4 text-center bg-gradient-to-r from-emerald-400 to-teal-400 text-white';
+        symbol.textContent = '⭕';
+        heading.textContent = isHira ? 'せいかい！' : '正解！';
+      } else {
+        card.className = 'animate-modal-in w-full max-w-lg bg-white rounded-3xl shadow-2xl border-4 border-rose-400 overflow-hidden';
+        banner.className = 'px-6 py-4 text-center bg-gradient-to-r from-rose-400 to-orange-400 text-white';
+        symbol.textContent = '❌';
+        heading.textContent = isHira ? 'ざんねん…' : 'ざんねん…';
+      }
+
+      if (unlockedCreature) {
+        const cName = isHira ? unlockedCreature.hiraganaName : unlockedCreature.kanjiName;
+        getBadge.textContent = isNewUnlock
+          ? (isHira ? `🎉 あたらしく「${cName}」を マップに ゲット！` : `🎉 新しく「${cName}」をマップにゲット！`)
+          : (isHira ? `⭐「${cName}」を マップに とうろくずみ！` : `⭐「${cName}」はマップに登録済み！`);
+        getBadge.classList.remove('hidden');
+      } else {
+        getBadge.classList.add('hidden');
+      }
+
+      document.getElementById('correctAnswerLabel').textContent = isHira ? 'せいかい' : '正解';
+      document.getElementById('correctAnswerText').textContent = correctText;
+      document.getElementById('explanationLabel').textContent = isHira ? '💡 かいせつ' : '💡 解説';
+      document.getElementById('explanationText').innerHTML = escapeHtml(data.explanation).replace(/\n/g, '<br>');
+
+      const isLast = currentIndex >= selectedQuestions.length - 1;
+      document.getElementById('nextBtn').textContent = isLast
+        ? (isHira ? 'けっかを みる ▶' : '結果を見る ▶')
+        : (isHira ? 'つぎへ ▶' : '次へ ▶');
+
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => {
+        modal.classList.remove('hidden');
+      }, 220);
+    }
+
+    function nextQuestion() {
+      playTapSound();
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
+      document.getElementById('feedbackModal').classList.add('hidden');
+      currentIndex++;
+      if (currentIndex < selectedQuestions.length) {
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    /* ===========================================================
+       12. 結果発表＆「とくしま 森・川・海 つながりマップ」描画
+       =========================================================== */
+    function showResult() {
+      const isHira = currentMode === 'hiragana';
+      const rank = getRankInfo(score, currentMode);
+
+      document.getElementById('resultScoreCard').classList.remove('hidden');
+      document.getElementById('resultMissionCard').classList.remove('hidden');
+      document.getElementById('replayCourseBtn').classList.remove('hidden');
+
+      playFanfareSound();
+      if (score >= 3) {
+        launchConfetti();
+      }
+
+      document.getElementById('resultSubHeader').textContent = isHira
+        ? 'クイズ けっか はっぴょう！'
+        : 'クイズ結果発表！';
+      document.getElementById('resultIcon').textContent = rank.icon;
+      document.getElementById('scoreText').innerHTML = isHira
+        ? `5もんちゅう <span class="text-emerald-600">${score}もん</span> せいかい！`
+        : `5問中 <span class="text-emerald-600">${score}問</span> 正解！`;
+      document.getElementById('rankLabel').textContent = isHira ? 'きみの しょうごう' : 'きみの称号';
+      document.getElementById('rankTitle').textContent = rank.title;
+      document.getElementById('rankMessage').textContent = rank.message;
+
+      document.getElementById('missionTitle').textContent = isHira
+        ? '【きょうの エコ・ミッション】'
+        : '【きょうのエコ・ミッション】';
+
+      const missions = isHira
+        ? [
+            'こんど、かぞくと よしのがわや びざんに いって いきものを さがして みよう！',
+            'そとで あそんだら ゴミは かならず もちかえろう！'
+          ]
+        : [
+            '今度、家族と吉野川や眉山に行って生き物を探してみよう！',
+            '外で遊んだらゴミは必ず持ち帰ろう！'
+          ];
+
+      const missionListEl = document.getElementById('missionList');
+      missionListEl.innerHTML = missions.map(m => `
+        <li class="flex items-start gap-2.5 bg-emerald-50/70 rounded-2xl p-3 border border-emerald-100">
+          <span class="text-emerald-600 text-lg leading-none mt-0.5">✅</span>
+          <span>${escapeHtml(m)}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('replayCourseBtnText').textContent = isHira
+        ? '🔄 もういちど あそぶ（コースを えらぶ）'
+        : '🔄 もう一度あそぶ（コースを選ぶ）';
+      document.getElementById('replayHomeBtnText').textContent = isHira
+        ? '🏠 モード せんたくへ もどる'
+        : '🏠 モード選択へもどる';
+      document.getElementById('resetMapBtn').textContent = isHira
+        ? 'マップの きろくを リセットする'
+        : 'マップの記録をリセットする';
+
+      renderConnectionMap();
+      showScreen('resultScreen');
+
+      // 全15種類コンプリート達成時は特別なお祝い認定証を自動表示
+      const collectedCount = loadCollectedCreatures().length;
+      const alreadyShownCert = localStorage.getItem(CERT_SHOWN_KEY) === '1';
+      if (collectedCount >= CREATURES_MASTER.length && (newlyUnlockedIds.length > 0 || !alreadyShownCert)) {
+        try {
+          localStorage.setItem(CERT_SHOWN_KEY, '1');
+        } catch (e) {}
+        setTimeout(() => {
+          openCompleteCertModal(true);
+        }, 650);
+      }
+    }
+
+    /** スタート画面やコース選択画面から直接「つながりマップ」を開く */
+    function openMapScreen(fromScreen) {
+      playTapSound();
+      const isHira = currentMode === 'hiragana';
+      newlyUnlockedIds = [];
+
+      document.getElementById('resultScoreCard').classList.add('hidden');
+      document.getElementById('resultMissionCard').classList.add('hidden');
+
+      const replayCourseBtn = document.getElementById('replayCourseBtn');
+      if (fromScreen === 'courseScreen') {
+        replayCourseBtn.classList.remove('hidden');
+        document.getElementById('replayCourseBtnText').textContent = isHira
+          ? '◀ コース えらびへ もどる'
+          : '◀ コース選択へもどる';
+      } else {
+        replayCourseBtn.classList.add('hidden');
+      }
+
+      document.getElementById('replayHomeBtnText').textContent = isHira
+        ? '🏠 スタート がめんへ もどる'
+        : '🏠 スタート画面へもどる';
+      document.getElementById('resetMapBtn').textContent = isHira
+        ? 'マップの きろくを リセットする'
+        : 'マップの記録をリセットする';
+
+      updateHeaderForMode(true);
+      updateMuteButtonUI();
+      updateVisualModeUI();
+      renderConnectionMap();
+      showScreen('resultScreen');
+    }
+
+    /** 「とくしま 森・川・海 つながりマップ」を最新状態で描画 */
+    function renderConnectionMap() {
+      const isHira = currentMode === 'hiragana';
+      const collectedIds = loadCollectedCreatures();
+      const totalCount = CREATURES_MASTER.length;
+
+      document.getElementById('mapTitle').textContent = isHira
+        ? 'とくしま もり・かわ・うみ つながりマップ'
+        : 'とくしま 森・川・海 つながりマップ';
+      document.getElementById('mapProgressBadge').textContent = isHira
+        ? `⭐ ${collectedIds.length} / ${totalCount} しゅるい ゲット！`
+        : `⭐ ${collectedIds.length} / ${totalCount} 種類ゲット！`;
+      document.getElementById('mapSubtitle').textContent = isHira
+        ? 'クイズに せいかい すると いきものが マップに ふえるよ！ゲットした いきものを タップすると ずかんが みられるよ！'
+        : 'クイズに正解すると生き物がマップに並ぶよ！ゲットした生き物をタップするとミニ図鑑が開くよ！';
+
+      // 全種類コンプリート済みの場合は認定証を再表示できるボタンを表示
+      const certBtn = document.getElementById('openCertFromMapBtn');
+      const certBtnLabel = document.getElementById('openCertFromMapLabel');
+      if (certBtn && certBtnLabel) {
+        if (collectedIds.length >= totalCount) {
+          certBtn.classList.remove('hidden');
+          certBtnLabel.textContent = isHira ? 'にんていしょう' : '認定証を見る';
+        } else {
+          certBtn.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('svgFlowLabel1').textContent = isHira ? '🍂 もりの えいよう ➡' : '🍂 森の栄養が川へ ➡';
+      document.getElementById('svgFlowLabel2').textContent = isHira ? '💧 かわから うみへ ➡' : '💧 川から河口・海へ ➡';
+      document.getElementById('svgAreaForest').textContent = isHira ? '⛰️ びざん（もり）' : '⛰️ 眉山（森）';
+      document.getElementById('svgAreaRiver').textContent = isHira ? '🌊 よしのがわ（かわ）' : '🌊 吉野川（川）';
+      document.getElementById('svgAreaSea').textContent = isHira ? '🏖️ かこう・ひがた・うみ' : '🏖️ 河口・干潟・海';
+
+      document.getElementById('mapForestHeading').textContent = isHira ? '⛰️ びざん・もり エリア' : '⛰️ 眉山・森エリア';
+      document.getElementById('mapRiverHeading').textContent = isHira ? '🌊 よしのがわ' : '🌊 吉野川・川';
+      document.getElementById('mapSeaHeading').textContent = isHira ? '🏖️ かこう・うみ' : '🏖️ 河口・海';
+      document.getElementById('arrowText1').textContent = isHira ? 'えいよう' : '栄養';
+      document.getElementById('arrowText2').textContent = isHira ? 'うみへ' : '海へ';
+      document.getElementById('riverFlowNote').textContent = isHira
+        ? 'もりの みずが ながれるよ！'
+        : '森からの栄養を海へ運ぶよ！';
+
+      const areas = [
+        { key: 'forest', listId: 'mapForestList', countId: 'mapForestCount' },
+        { key: 'river', listId: 'mapRiverList', countId: 'mapRiverCount' },
+        { key: 'sea', listId: 'mapSeaList', countId: 'mapSeaCount' }
+      ];
+
+      areas.forEach(area => {
+        const listEl = document.getElementById(area.listId);
+        const countEl = document.getElementById(area.countId);
+        const creatures = CREATURES_MASTER.filter(c => c.area === area.key);
+        const unlockedInArea = creatures.filter(c => collectedIds.includes(c.id)).length;
+
+        countEl.textContent = `${unlockedInArea}/${creatures.length}`;
+        listEl.innerHTML = '';
+
+        creatures.forEach(creature => {
+          const isUnlocked = collectedIds.includes(creature.id);
+          const isNew = newlyUnlockedIds.includes(creature.id);
+          const displayName = isHira ? creature.hiraganaName : creature.kanjiName;
+
+          if (isUnlocked) {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = `btn-3d relative rounded-xl bg-white hover:bg-amber-50/60 border-2 ${isNew ? 'border-amber-400 ring-2 ring-amber-200' : 'border-white/90 hover:border-emerald-300'} p-2 text-center shadow-sm flex flex-col items-center justify-center gap-1 cursor-pointer transition`;
+            card.setAttribute('aria-label', `${displayName}のミニ図鑑を見る`);
+            card.innerHTML = `
+              ${isNew ? '<span class="absolute -top-2 -right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-white text-[10px] font-extrabold shadow-sm">NEW!</span>' : ''}
+              <span class="absolute top-1 left-1 text-[10px] opacity-60">📖</span>
+              <div class="w-14 h-12 rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                ${visualMode === 'illust'
+                  ? `<div class="w-full h-full flex items-center justify-center">${getIllustrationSvg(creature.image)}</div>`
+                  : `<img alt="${escapeHtml(displayName)}" class="hidden w-full h-full object-cover" /><span class="text-2xl select-none">${creature.emoji}</span>`
+                }
+              </div>
+              <div class="text-xs font-extrabold text-slate-800 leading-tight break-keep">${escapeHtml(displayName)}</div>
+            `;
+            card.addEventListener('click', () => {
+              openCreatureDetailModal(creature.id);
+            });
+            if (visualMode === 'photo') {
+              const imgEl = card.querySelector('img');
+              const emojiEl = card.querySelector('span.text-2xl');
+              loadPhotoWithFallback(
+                imgEl,
+                creature.image,
+                () => {
+                  imgEl.classList.remove('hidden');
+                  if (emojiEl) emojiEl.classList.add('hidden');
+                },
+                () => {
+                  imgEl.classList.add('hidden');
+                  if (emojiEl) emojiEl.classList.remove('hidden');
+                }
+              );
+            }
+            listEl.appendChild(card);
+          } else {
+            const card = document.createElement('div');
+            card.className = 'rounded-xl bg-white/55 border-2 border-dashed border-slate-300/80 p-2 text-center flex flex-col items-center justify-center gap-1 opacity-80 select-none';
+            card.innerHTML = `
+              <div class="w-12 h-12 rounded-lg bg-slate-200/70 flex items-center justify-center text-2xl font-extrabold text-slate-400 select-none">？</div>
+              <div class="text-[11px] font-extrabold text-slate-400 leading-tight">${isHira ? '？？？' : '未発見'}</div>
+            `;
+            listEl.appendChild(card);
+          }
+        });
+      });
+    }
+
+    /** 解放済み生き物の「ミニ図鑑モーダル」を開く */
+    function openCreatureDetailModal(creatureId, silent = false) {
+      const creature = CREATURES_MASTER.find(c => c.id === creatureId);
+      if (!creature) return;
+      currentDetailCreatureId = creatureId;
+      if (!silent) playTapSound();
+
+      const isHira = currentMode === 'hiragana';
+      const displayName = isHira ? creature.hiraganaName : creature.kanjiName;
+      const displayDesc = isHira ? creature.hiraganaDesc : creature.kanjiDesc;
+
+      const areaMeta = {
+        forest: {
+          hiragana: '⛰️ びざん・もり エリア',
+          kanji: '⛰️ 眉山・森エリア',
+          badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+          bgClass: 'from-emerald-100 via-green-50 to-lime-100'
+        },
+        river: {
+          hiragana: '🌊 よしのがわ・かわ エリア',
+          kanji: '🌊 吉野川・川エリア',
+          badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200',
+          bgClass: 'from-sky-100 via-cyan-50 to-blue-100'
+        },
+        sea: {
+          hiragana: '🏖️ かこう・ひがた・うみ エリア',
+          kanji: '🏖️ 河口・干潟・海エリア',
+          badgeClass: 'bg-blue-100 text-blue-800 border border-blue-200',
+          bgClass: 'from-cyan-100 via-sky-50 to-blue-100'
+        }
+      }[creature.area];
+
+      const mediaBg = document.getElementById('detailMediaBg');
+      mediaBg.className = `relative w-full min-h-[200px] sm:min-h-[230px] flex flex-col items-center justify-center p-4 bg-gradient-to-br ${areaMeta.bgClass}`;
+
+      const photoEl = document.getElementById('detailPhoto');
+      const illustEl = document.getElementById('detailIllust');
+      const emojiBox = document.getElementById('detailEmojiBox');
+      const creditBar = document.getElementById('detailCreditBar');
+
+      if (visualMode === 'illust') {
+        photoEl.dataset.loadToken = 'illust_mode';
+        photoEl.classList.add('hidden');
+        emojiBox.classList.add('hidden');
+        illustEl.innerHTML = getIllustrationSvg(creature.image);
+        illustEl.classList.remove('hidden');
+        creditBar.innerHTML = '';
+        creditBar.classList.add('hidden');
+      } else {
+        illustEl.classList.add('hidden');
+        emojiBox.textContent = creature.emoji;
+        photoEl.classList.add('hidden');
+        emojiBox.classList.remove('hidden');
+        photoEl.alt = displayName;
+
+        loadPhotoWithFallback(
+          photoEl,
+          creature.image,
+          () => {
+            photoEl.classList.remove('hidden');
+            emojiBox.classList.add('hidden');
+          },
+          () => {
+            photoEl.classList.add('hidden');
+            emojiBox.classList.remove('hidden');
+          }
+        );
+
+        // 出典クレジットバーの表示
+        const credit = getPhotoCredit(creature.image);
+        if (credit) {
+          const parts = [];
+          if (credit.author) parts.push(`<span>📷 ${escapeHtml(credit.author)}</span>`);
+          if (credit.source) parts.push(`<span>${escapeHtml(credit.source)}</span>`);
+          if (credit.url) {
+            if (isSafeUrl(credit.url)) {
+              parts.push(`<a href="${escapeHtml(credit.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-600 hover:underline">🔗 出典リンク</a>`);
+            } else {
+              parts.push(`<span>${escapeHtml(credit.url)}</span>`);
+            }
+          }
+          creditBar.innerHTML = parts.join('');
+          creditBar.classList.remove('hidden');
+        } else {
+          creditBar.innerHTML = '';
+          creditBar.classList.add('hidden');
+        }
+      }
+
+      const areaBadge = document.getElementById('detailAreaBadge');
+      areaBadge.className = `inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold ${areaMeta.badgeClass}`;
+      areaBadge.textContent = isHira ? areaMeta.hiragana : areaMeta.kanji;
+
+      document.getElementById('detailName').textContent = displayName;
+      document.getElementById('detailDescLabel').textContent = isHira ? '📖 いきもの ずかん' : '📖 生き物ミニ図鑑';
+      document.getElementById('detailDesc').textContent = displayDesc;
+      const refEl = document.getElementById('detailRefSource');
+      if (refEl) {
+        refEl.textContent = creature.refSource ? `📚 ${creature.refSource}` : '';
+      }
+      document.getElementById('detailCloseBtn').textContent = isHira ? 'とじる' : '閉じる';
+
+      document.getElementById('creatureDetailModal').classList.remove('hidden');
+    }
+
+    function closeCreatureDetailModal() {
+      playTapSound();
+      currentDetailCreatureId = null;
+      document.getElementById('creatureDetailModal').classList.add('hidden');
+    }
+
+    /** 全15種類コンプリート特別認定証モーダルを開く */
+    function openCompleteCertModal(withCelebration) {
+      const isHira = currentMode === 'hiragana';
+      document.getElementById('certSubBadge').textContent = isHira
+        ? 'ぜん 15 しゅるい コンプリート！'
+        : '全15種類コンプリート達成！';
+      document.getElementById('certTitle').textContent = isHira
+        ? '🏆 とくしま BIOGLOW マスター にんていしょう！'
+        : '🏆 とくしま BIOGLOW マスター 認定証！';
+      document.getElementById('certMessage').textContent = isHira
+        ? 'よしのがわと びざんの 15しゅるいの いきものを すべて はっけんし、もり・かわ・うみの つながりを マスター したことを しょうめい します！'
+        : '吉野川と眉山の15種類の生き物をすべて発見し、森・川・海のつながりをマスターしたことを証明（しょうめい）します！';
+      document.getElementById('certCloseBtn').textContent = isHira
+        ? '🗺️ マップで ずかんを みる'
+        : '🗺️ マップで図鑑を見る';
+
+      document.getElementById('completeCertModal').classList.remove('hidden');
+      if (withCelebration) {
+        playFanfareSound();
+        launchConfetti(80);
+      } else {
+        playTapSound();
+      }
+    }
+
+    function closeCompleteCertModal() {
+      playTapSound();
+      document.getElementById('completeCertModal').classList.add('hidden');
+    }
+
+    function getRankInfo(scoreNum, mode) {
+      const isHira = mode === 'hiragana';
+      if (scoreNum === 5) {
+        return {
+          icon: '🏆',
+          title: isHira ? 'とくしま いきもの はかせ！' : 'とくしま生き物博士！',
+          message: isHira
+            ? 'ぜんもん せいかい すごいね！ きみは よしのがわと びざんの しぜんを まもる リーダー だね！'
+            : '全問正解おめでとう！きみは吉野川と眉山の豊かな自然を守る立派なリーダーだね！'
+        };
+      } else if (scoreNum >= 3) {
+        return {
+          icon: '🌟',
+          title: isHira ? 'かわと もりの マスター！' : '川と森のマスター！',
+          message: isHira
+            ? 'とっても よく できたね！ もう いっかい チャレンジ して ぜんもん せいかいを めざそう！'
+            : 'とてもよくできました！あと少しで博士レベル。もう一度挑戦して全問正解をめざそう！'
+        };
+      } else if (scoreNum >= 1) {
+        return {
+          icon: '🌱',
+          title: isHira ? 'しぜん たんけんたい！' : '自然たんけん隊！',
+          message: isHira
+            ? 'あたらしい いきものの ひみつを たくさん しれたね！ つぎは もっと せいかい できるよ！'
+            : '徳島の生き物の新しいひみつをたくさん発見できたね！マップを見てまた挑戦しよう！'
+        };
+      } else {
+        return {
+          icon: '🍀',
+          title: isHira ? 'これから いきもの はかせ！' : 'これから生き物博士！',
+          message: isHira
+            ? 'きょう おぼえた ことは ぜったい わすれないね！ もう いちど あそんで みよう！'
+            : '今日知った生き物のひみつが、自然を守る第一歩！もう一度チャレンジしてみよう！'
+        };
+      }
+    }
+
+    /* ===========================================================
+       13. ナビゲーション＆リセットモーダル＆紙吹雪＆ユーティリティ
+       =========================================================== */
+    function showScreen(screenId) {
+      ['startScreen', 'courseScreen', 'quizScreen', 'resultScreen'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === screenId) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeaderForMode(showHome) {
+      const homeBtn = document.getElementById('homeBtn');
+      const homeBtnLabel = document.getElementById('homeBtnLabel');
+      const isHira = currentMode === 'hiragana';
+      if (homeBtn) {
+        if (showHome) {
+          homeBtn.classList.remove('hidden');
+          homeBtn.classList.add('inline-flex');
+        } else {
+          homeBtn.classList.add('hidden');
+          homeBtn.classList.remove('inline-flex');
+        }
+      }
+      if (homeBtnLabel) {
+        homeBtnLabel.textContent = isHira ? 'はじめへ' : '最初へ';
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function backToCourseSelect() {
+      playTapSound();
+      renderCourseScreen();
+      showScreen('courseScreen');
+    }
+
+    function goHome() {
+      playTapSound();
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
+      document.getElementById('feedbackModal').classList.add('hidden');
+      document.getElementById('resetModal').classList.add('hidden');
+      document.getElementById('creatureDetailModal').classList.add('hidden');
+      document.getElementById('completeCertModal').classList.add('hidden');
+      updateHeaderForMode(false);
+      updateMuteButtonUI();
+      updateVisualModeUI();
+      updateStartMapBadge();
+      showScreen('startScreen');
+    }
+
+    function openResetModal() {
+      playTapSound();
+      const isHira = currentMode === 'hiragana';
+      document.getElementById('resetModalTitle').textContent = isHira
+        ? 'ずかんを リセット する？'
+        : 'ずかんをリセットする？';
+      document.getElementById('resetModalDesc').textContent = isHira
+        ? 'いままでに あつめた いきものの きろくが ぜんぶ「？」に もどるよ。'
+        : 'これまでに集めた生き物の記録がすべて「？」にもどります。';
+      document.getElementById('resetCancelBtn').textContent = isHira ? 'やめる' : 'キャンセル';
+      document.getElementById('resetConfirmBtn').textContent = isHira ? 'リセットする' : 'リセットする';
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      playTapSound();
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('appToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function confirmResetCollection() {
+      playTapSound();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(CERT_SHOWN_KEY);
+      } catch (e) {}
+      newlyUnlockedIds = [];
+      document.getElementById('resetModal').classList.add('hidden');
+      updateStartMapBadge();
+      renderConnectionMap();
+      const isHira = currentMode === 'hiragana';
+      showToast(isHira ? '🧹 ずかんを リセット したよ！' : '🧹 ずかんを初期状態にもどしました！');
+    }
+
+    function launchConfetti(count = 36) {
+      const colors = ['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#2dd4bf', '#f472b6'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece rounded-sm';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.width = `${8 + Math.random() * 7}px`;
+        piece.style.height = `${8 + Math.random() * 7}px`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = `${2.2 + Math.random() * 1.8}s`;
+        piece.style.animationDelay = `${Math.random() * 0.5}s`;
+        document.body.appendChild(piece);
+
+        setTimeout(() => {
+          piece.remove();
+        }, 4600);
+      }
+    }
+  </script>
+</body>
+</html>
